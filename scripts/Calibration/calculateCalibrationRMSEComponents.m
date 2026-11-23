@@ -1,7 +1,7 @@
 
 function componentRMSE = calculateCalibrationRMSEComponents( ...
     ecModel, bioRxn, cSource, basePath, org_name, ...
-    modeltype, rmseMode, parameters)
+    modeltype, rmseMode, parameters, split, precomputed)
 % calculateCalibrationRMSEComponents
 %   Calculates separate RMSE values for growth and exchange fluxes
 %   using constrained growth experiments.
@@ -26,6 +26,9 @@ function componentRMSE = calculateCalibrationRMSEComponents( ...
 % Carbon weighting is applied here when rmseMode is 'carbon'.
 
     % Initialize optional parameters
+    if nargin < 10, precomputed = []; end
+    if nargin < 9 || isempty(split), split = 'Train'; end
+    split = validatestring(split, {'Train', 'Test'});
     if nargin < 8 || isempty(parameters)
         parameters = struct();
     end
@@ -61,16 +64,23 @@ function componentRMSE = calculateCalibrationRMSEComponents( ...
     ecModel = addCarbonNum(ecModel, bioRxn);
 
     % Load constrained growth data
-    growthData = readtable( ...
-        fullfile(basePath, 'BayesianGrowthRates.tsv'), ...
-        'FileType', 'text', ...
-        'ReadRowNames', true);
+    if strcmp(split, 'Test'), sFile = 'test_BayesianGrowthRates.tsv';
+    else, sFile = 'BayesianGrowthRates.tsv'; end
+    if ~isempty(precomputed)
+        growthData = precomputed.sData;
+    else
+        growthData = readtable(fullfile(basePath, sFile), ...
+            'FileType', 'text', 'ReadRowNames', true);
+    end
 
     % Obtain experimental and simulated values
     % Column 1: substrate uptake
     % Column 2: growth rate
     % Columns 3-9: other exchange fluxes
-    if ismember(string(modeltype), ["ECMpy", "GECKO", "PRESTO"])
+    if ~isempty(precomputed)
+        exp_out = precomputed.sExp;
+        sim_out = precomputed.sSim;
+    elseif ismember(string(modeltype), ["ECMpy", "GECKO", "PRESTO"])
 
         [~, exp_out, sim_out] = evaluateKcatRMSE( ...
             ecModel, growthData, [], [], ...

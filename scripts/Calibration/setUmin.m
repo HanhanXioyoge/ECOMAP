@@ -19,9 +19,11 @@ function ecModel = setUmin(ecModel, ex_rxn, umin, prot_pool)
     basal_rxn = [ex_rxn '_basal'];
     basalIdx = find(strcmp(ecModel.rxns, basal_rxn));
 
-    if isempty(basalIdx)
-        warning('Basal reaction %s not found. Apply sluice structure first.', basal_rxn);
-        return;
+    if numel(basalIdx) ~= 1
+        error('Expected exactly one basal reaction %s. Apply sluice structure first.', basal_rxn);
+    end
+    if ~isscalar(umin) || ~isfinite(umin) || umin < 0
+        error('Umin for %s must be a finite nonnegative scalar.', ex_rxn);
     end
 
     % Update basal branch bounds

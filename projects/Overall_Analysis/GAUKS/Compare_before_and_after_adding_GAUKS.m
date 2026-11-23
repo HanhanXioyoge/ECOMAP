@@ -1,23 +1,23 @@
 % Compare before and after adding GAUKS
 % Load models
-eciML1515_Location = fullfile(findECOMAProot, 'projects', 'eciML1515'); 
-eciML1515_models_Location = fullfile(eciML1515_Location, 'models'); 
-eciML1515_kcatRepo_Location = fullfile(eciML1515_Location, 'calibration');
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part1.mat'))
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part2.mat'))
-eciML1515_models = cell2struct([struct2cell(models_part1); struct2cell(models_part2)], ...
-    [fieldnames(models_part1); fieldnames(models_part2)], 1);
+eciML1515_kcatRepo_Location = fullfile(findECOMAProot, ...
+    'projects', 'eciML1515', 'calibration');
+modelDir = fullfile(findECOMAProot, 'projects', 'eciML1515', 'models');
+load(fullfile(modelDir, 'eciML1515_models_part1.mat'), 'models_part1');
+load(fullfile(modelDir, 'eciML1515_models_part2.mat'), 'models_part2');
+eciML1515_models = models_part1;
+for name = fieldnames(models_part2)'
+    eciML1515_models.(name{1}) = models_part2.(name{1});
+end
 
 ecYeast_Location = fullfile(findECOMAProot, 'projects', 'ecYeast'); 
-ecYeast_models_Location = fullfile(ecYeast_Location, 'models'); 
 ecYeast_kcatRepo_Location = fullfile(ecYeast_Location, 'calibration');
-load(fullfile(ecYeast_models_Location, 'ecYeast_models.mat'))
+load(fullfile(ecYeast_Location, 'models', 'ecYeast_models.mat'))
 
 eciCW773_Location = fullfile(findECOMAProot, 'projects', 'eciCW773'); 
-eciCW773_models_Location = fullfile(eciCW773_Location, 'models'); 
 eciCW773_kcatRepo_Location = fullfile(eciCW773_Location, 'calibration');
-load(fullfile(eciCW773_models_Location, 'eciCW773_models.mat'))
-%  Compare before and after adding GAUKS
+load(fullfile(eciCW773_Location, 'models', 'eciCW773_models.mat'))
+
 %% Read data
 speciesNames = ["eciML1515","ecYeast","eciCW773"];
 orgNames = {'Escherichia coli', ...
@@ -40,7 +40,7 @@ for s = 1:3
         fullfile(modelLocations{s},'data','BayesianGrowthRates.tsv'), ...
         'FileType','text','Delimiter','\t','VariableNamingRule','preserve');
 end
-% 13C data: currently available for eciML1515 only
+% 13C data: available for eciML1515 and ecYeast
 C13Sets = cell(1,3);
 C13Sets{1} = readtable(fullfile(eciML1515_kcatRepo_Location,'data','13CFluxdata.tsv'),'FileType','text','Delimiter','\t','VariableNamingRule','preserve');
 C13Sets{2} = readtable(fullfile(ecYeast_kcatRepo_Location,'data','13CFluxdata.tsv'),'FileType','text','Delimiter','\t','VariableNamingRule','preserve');
@@ -157,34 +157,36 @@ for s = 1:3
                 b = anaerobicModel(b, orgNames{s}, ioB);
                 g = anaerobicModel(g, orgNames{s}, ioG);
             end
-            sb = solveLP(b,'max');
-            sg = solveLP(g,'max');
+            sb = solveParsimoniousLP(b);
+            sg = solveParsimoniousLP(g);
             muB = NaN;
             muG = NaN;
             qB = NaN;
             qG = NaN;
             if sb.stat == 1
-                muB = sb.x(ibB);
+                muB = sb.f;
                 qB = max(0,-sb.x(jB));
             end
             if sg.stat == 1
-                muG = sg.x(ibG);
+                muG = sg.f;
                 qG = max(0,-sg.x(jG));
             end
             searchTriggered = isfinite(muB) && muB > target(i)+growthTol;
-            % Umin = 1000 means GAUKS was not triggered for this substrate.
+            % Activity means the penalized extended branch carries uptake.
             if ~isfinite(umin) || umin < 0
                 status = "InvalidUmin";
             elseif umin >= uptakeCap-paramTol
-                status = "Inactive_Umin1000";
+                status = "Inactive";
             elseif ~isfinite(xi)
                 status = "InvalidXi";
             elseif xi <= paramTol
-                status = "Inactive_XiZero";
+                status = "Inactive";
             elseif ~isfinite(muB)
                 status = "BaseSolveFailed";
-            elseif ~searchTriggered
-                status = "Inactive_NoOverprediction";
+            elseif ~isfinite(muG)
+                status = "GAUKSSolveFailed";
+            elseif -sg.x(iExtended) <= paramTol
+                status = "Inactive";
             else
                 status = "Active";
             end
@@ -204,7 +206,6 @@ for s = 1:3
                 ex,ox,umin,xi,target(i),muB,muG,qB,qG,...
                 searchTriggered,status,active};
             %% A: GAUKS threshold scan
-            %% A: GAUKS threshold scan
             if active
                 for r = ratios
                     u = r*umin;
@@ -217,8 +218,8 @@ for s = 1:3
                     ba.ub(jB) = 0;
                     ga.lb(jG) = -u;
                     ga.ub(jG) = 0;
-                    saB = solveLP(ba,'max');
-                    saG = solveLP(ga,'max');
+                    saB = solveParsimoniousLP(ba);
+                    saG = solveParsimoniousLP(ga);
                     yB = NaN;
                     yG = NaN;
                     basalFlux = NaN;
@@ -226,10 +227,10 @@ for s = 1:3
                     proteinExtra = NaN;
                     balanceError = NaN;
                     if saB.stat == 1
-                        yB = saB.x(ibB);
+                        yB = saB.f;
                     end
                     if saG.stat == 1
-                        yG = saG.x(ibG);
+                        yG = saG.f;
                         basalFlux = max(0,-saG.x(iBasal));
                         extendedFlux = max(0,-saG.x(iExtended));
                         proteinExtra = xi*extendedFlux;
@@ -253,14 +254,14 @@ for s = 1:3
                     tg.ub(ibG) = fixedGrowth;
                     tb.c(:) = 0;
                     tb.c(jB) = 1;
-                    slB = solveLP(tb,'max');
+                    slB = solveLP(tb);
                     tb.c(jB) = -1;
-                    shB = solveLP(tb,'max');
+                    shB = solveLP(tb);
                     tg.c(:) = 0;
                     tg.c(jG) = 1;
-                    slG = solveLP(tg,'max');
+                    slG = solveLP(tg);
                     tg.c(jG) = -1;
-                    shG = solveLP(tg,'max');
+                    shG = solveLP(tg);
                     uv = NaN(2,2);
                     ok = [false false];
                     ok(1) = slB.stat==1 && shB.stat==1;
@@ -294,8 +295,8 @@ for s = 1:3
                     bb0.ub(jB) = -u;
                     gg0.lb(jG) = -u;
                     gg0.ub(jG) = -u;
-                    szB = solveLP(bb0,'max');
-                    szG = solveLP(gg0,'max');
+                    szB = solveLP(bb0);
+                    szG = solveLP(gg0);
                     mzB = NaN;
                     mzG = NaN;
                     if szB.stat == 1, mzB = szB.x(ibB); end
@@ -373,17 +374,17 @@ for s = 1:3
             bb.ub(jB) = -u;
             gg.lb(jG) = -u;
             gg.ub(jG) = -u;
-            sb = solveLP(bb,'max');
-            sg = solveLP(gg,'max');
+            sb = solveParsimoniousLP(bb);
+            sg = solveParsimoniousLP(gg);
             yB = NaN;
             yG = NaN;
             ext = NaN;
             extra = NaN;
             if sb.stat==1
-                yB = sb.x(ibB);
+                yB = sb.f;
             end
             if sg.stat==1
-                yG = sg.x(ibG);
+                yG = sg.f;
                 ext = max(0,-sg.x(iExtended));
                 extra = xi*ext;
             end
@@ -401,14 +402,14 @@ for s = 1:3
             tg.ub(ibG) = muExp;
             tb.c(:) = 0;
             tb.c(jB) = 1;
-            slB = solveLP(tb,'max');
+            slB = solveLP(tb);
             tb.c(jB) = -1;
-            shB = solveLP(tb,'max');
+            shB = solveLP(tb);
             tg.c(:) = 0;
             tg.c(jG) = 1;
-            slG = solveLP(tg,'max');
+            slG = solveLP(tg);
             tg.c(jG) = -1;
-            shG = solveLP(tg,'max');
+            shG = solveLP(tg);
             uv = NaN(2,2);
             ok = [false false];
             ok(1) = slB.stat==1 && shB.stat==1;
@@ -432,8 +433,8 @@ for s = 1:3
             sdB.ub(ibB) = muExp;
             sdG.lb(ibG) = muExp;
             sdG.ub(ibG) = muExp;
-            sdBsol = solveLP(sdB,'max');
-            sdGsol = solveLP(sdG,'max');
+            sdBsol = solveParsimoniousLP(sdB);
+            sdGsol = solveParsimoniousLP(sdG);
             extD = NaN;
             extraD = NaN;
             if sdGsol.stat==1
@@ -492,15 +493,15 @@ for s = 1:3
                         end
                     end
                 end
-                % Select representative flux solutions using the protein-pool objective
+                % Keep the protein-pool objective, then minimize total flux.
                 pB = findRxnIDs(bC,'prot_pool_exchange');
                 pG = findRxnIDs(gC,'prot_pool_exchange');
                 bC.c(:) = 0;
                 gC.c(:) = 0;
-                bC.c(pB) = 1;
-                gC.c(pG) = 1;
-                sbC = solveLP(bC);
-                sgC = solveLP(gC);
+                if pB > 0, bC.c(pB) = 1; end
+                if pG > 0, gC.c(pG) = 1; end
+                sbC = solveParsimoniousLP(bC);
+                sgC = solveParsimoniousLP(gC);
                 feasibleB = sbC.stat==1 && ~isempty(sbC.x);
                 feasibleG = sgC.stat==1 && ~isempty(sgC.x);
                 expFlux = [];
@@ -567,12 +568,15 @@ for s = 1:3
         end
     end
 end
+
 %% Save all results into one Excel workbook
-outFile = fullfile(findECOMAProot, 'projects', ...
-    'GAUKS_Combined_Results.xlsx');
-if exist(outFile, 'file')
-    delete(outFile);
+outDir = fullfile(findECOMAProot, 'projects', 'Overall_Analysis', ...
+    'GAUKS');
+if ~isfolder(outDir)
+    mkdir(outDir);
 end
+outFile = fullfile(outDir, 'GAUKS_Combined_Results.xlsx');
+
 % Convert all results into tables
 resultTables = {
     cell2table(R, 'VariableNames', { ...
@@ -597,7 +601,7 @@ resultTables = {
     cell2table(C, 'VariableNames', { ...
         'Species','Model','Test','RecordID','Substrate','OxAvail','Xi','Umin', ...
         'GrowthFixed','FeasibleBefore','FeasibleAfter','UminBefore', ...
-        'UmaxBefore','UminAfter','UmaxAfter','DeltaUmin','DeltaUmax', ...
+        'UmaxBefore','UminAfter','UmaxAfter','WidthBefore','WidthAfter', ...
         'DeltaWidth','BeforeHitCap','AfterHitCap','GAUKSStatus'})
     cell2table(D, 'VariableNames', { ...
         'Species','Model','RecordID','Substrate','OxAvail','UExp','MuExp', ...
@@ -622,6 +626,7 @@ sheetNames = { ...
     'PhysFeasibility', ...
     'Internal13CRMSE', ...
     'ZeroPenalty'};
+
 % Write all result tables into the same workbook
 for k = 1:numel(resultTables)
     writetable(resultTables{k}, outFile, ...
@@ -629,5 +634,35 @@ for k = 1:numel(resultTables)
 end
 fprintf('All GAUKS analyses saved to:\n%s\n', outFile);
 
+function sol = solveParsimoniousLP(model)
+    % RAVEN minFlux=1 splits reactions marked reversible. Uptake branches
+    % have negative bounds but can have rev=0, so derive flags from bounds.
+    model.rev = double(model.lb < 0);
+    solFBA = solveLP(model, 0);
+    sol = solFBA;
+    if isempty(solFBA.x) || solFBA.stat ~= 1
+        return
+    end
 
-
+    idxObj = find(model.c ~= 0);
+    assert(isscalar(idxObj) && abs(model.c(idxObj)) == 1, ...
+        '99%% pFBA requires one objective reaction with coefficient +1 or -1.');
+    objVal = solFBA.x(idxObj);
+    tol = 0.01 * abs(objVal);
+    pModel = model;
+    if model.c(idxObj) > 0
+        % Maximize v(idxObj): relax lower bound by 1% of |objVal|
+        pModel.lb(idxObj) = max(pModel.lb(idxObj), objVal - tol);
+    else
+        % Minimize v(idxObj): relax upper bound by 1% of |objVal|
+        pModel.ub(idxObj) = min(pModel.ub(idxObj), objVal + tol);
+    end
+    pModel.c(:) = 0;
+    solPFBA = solveLP(pModel, 1);
+    if ~isempty(solPFBA.x) && solPFBA.stat == 1
+        sol = solPFBA;
+        sol.f = solPFBA.x(idxObj);
+    else
+        sol.f = objVal;
+    end
+end

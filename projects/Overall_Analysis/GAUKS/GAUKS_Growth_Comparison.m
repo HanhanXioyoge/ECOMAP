@@ -2,7 +2,10 @@
 % Dynamically discovers model pairs; no fixed model-pair counts are assumed.
 % Evaluates Train (BayesianGrowthRates.tsv) and Test (test_BayesianGrowthRates.tsv)
 % independently without pooling.
-% Groups: All, AboveUmin (> Umin), BelowUmin (<= Umin).
+% Summary groups: All, Active, Inactive.
+% Active means Xi > 0 and experimental uptake > Umin. AboveUmin alone
+% does not imply that the GAUKS protein penalty is active.
+% Inactive describes this protein penalty; other model bounds may still differ.
 % Metrics: direct biomass RMSE, pooled exchange RMSE, and pooled total RMSE.
 % The condition-specific substrate exchange is fixed to experimental Uptake and
 % excluded from exchange scoring. Total RMSE mixes units; report components too.
@@ -16,21 +19,23 @@
 %   PairSummary, SpeciesSummary, DataAudit
 
 %% Load models
-eciML1515_Location = fullfile(findECOMAProot,'projects','eciML1515');
-eciML1515_models_Location = fullfile(eciML1515_Location,'models');
-eciML1515_kcatRepo_Location = fullfile(eciML1515_Location,'calibration');
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part1.mat'))
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part2.mat'))
-eciML1515_models = cell2struct([struct2cell(models_part1); struct2cell(models_part2)], ...
-    [fieldnames(models_part1); fieldnames(models_part2)], 1);
+eciML1515_kcatRepo_Location = fullfile(findECOMAProot, ...
+    'projects', 'eciML1515', 'calibration');
+modelDir = fullfile(findECOMAProot, 'projects', 'eciML1515', 'models');
+load(fullfile(modelDir, 'eciML1515_models_part1.mat'), 'models_part1');
+load(fullfile(modelDir, 'eciML1515_models_part2.mat'), 'models_part2');
+eciML1515_models = models_part1;
+for name = fieldnames(models_part2)'
+    eciML1515_models.(name{1}) = models_part2.(name{1});
+end
 
 ecYeast_Location = fullfile(findECOMAProot,'projects','ecYeast');
-ecYeast_models_Location = fullfile(ecYeast_Location,'models');
+ecYeast_models_Location = fullfile(ecYeast_Location, 'models');
 ecYeast_kcatRepo_Location = fullfile(ecYeast_Location,'calibration');
 load(fullfile(ecYeast_models_Location,'ecYeast_models.mat'))
 
 eciCW773_Location = fullfile(findECOMAProot,'projects','eciCW773');
-eciCW773_models_Location = fullfile(eciCW773_Location,'models');
+eciCW773_models_Location = fullfile(eciCW773_Location, 'models'); 
 eciCW773_kcatRepo_Location = fullfile(eciCW773_Location,'calibration');
 load(fullfile(eciCW773_models_Location,'eciCW773_models.mat'))
 
@@ -65,11 +70,12 @@ end
 %% Parameters and result buffers
 inactiveUmin = 1000;
 inactiveUminTol = 1e-6; % Absolute tolerance for the sentinel value only.
+xiZeroTol = 1e-9;
 nBootPair = 2000;
 nBootSpecies = 5000;
 rng(1);
-RCondition = cell(0,19);
-RFlux = cell(0,19);
+RCondition = cell(0,21);
+RFlux = cell(0,21);
 RAudit = cell(0,20);
 
 %% Predict each discovered base/GAUKS model pair across Train and Test
@@ -181,6 +187,10 @@ for s = 1:nSpecies
                 if ~isempty(k) && isfield(params,'umin') && k <= numel(params.umin)
                     umin = double(params.umin(k));
                 end
+                xi = NaN;
+                if ~isempty(k) && isfield(params,'xi') && k <= numel(params.xi)
+                    xi = double(params.xi(k));
+                end
 
                 isInactiveUmin = isfinite(umin) && ...
                     abs(umin-inactiveUmin) <= inactiveUminTol;
@@ -192,6 +202,19 @@ for s = 1:nSpecies
                     uminGroup = "AboveUmin";
                 else
                     uminGroup = "BelowUmin";
+                end
+                if isInactiveUmin
+                    activationStatus = "ExcludedInactiveUmin";
+                elseif ~isfinite(xi) || xi < 0
+                    activationStatus = "UnknownXi";
+                elseif xi <= xiZeroTol
+                    activationStatus = "Inactive";
+                elseif ~isfinite(umin) || umin < 0
+                    activationStatus = "UnknownUmin";
+                elseif uptakeMagnitude <= umin
+                    activationStatus = "Inactive";
+                else
+                    activationStatus = "Active";
                 end
                 groupLabels(i) = uminGroup;
 
@@ -227,10 +250,10 @@ for s = 1:nSpecies
                             b = anaerobicModel(b,orgNames{s},oxygenRxns{s});
                         end
 
-                        sb = solveLP(b,'max');
+                        sb = solveParsimoniousLP(b);
                         if ~isempty(sb.x) && sb.stat == 1 && isfinite(sb.x(ibB))
                             vB = sb.x;
-                            muB = vB(ibB);
+                            muB = sb.f;
                             statusB = "Solved";
                         else
                             statusB = "SolveFailed";
@@ -252,10 +275,10 @@ for s = 1:nSpecies
                             g = anaerobicModel(g,orgNames{s},oxygenRxns{s});
                         end
 
-                        sg = solveLP(g,'max');
+                        sg = solveParsimoniousLP(g);
                         if ~isempty(sg.x) && sg.stat == 1 && isfinite(sg.x(ibG))
                             vG = sg.x;
-                            muG = vG(ibG);
+                            muG = sg.f;
                             statusG = "Solved";
                         else
                             statusG = "SolveFailed";
@@ -275,7 +298,8 @@ for s = 1:nSpecies
                 RCondition(end+1,:) = { ...
                     speciesNames(s),datasetName,string(baseName),string(gauksName), ...
                     conditionID(i),ex,ox,media,uptakeExp,uptakeMagnitude, ...
-                    muExp,umin,uminGroup,muB,muG,muB-muExp,muG-muExp, ...
+                    muExp,umin,xi,uminGroup,activationStatus, ...
+                    muB,muG,muB-muExp,muG-muExp, ...
                     statusB,statusG};
 
                 %% Record other measured exchange reactions in long format
@@ -333,7 +357,8 @@ for s = 1:nSpecies
 
                     RFlux(end+1,:) = { ...
                         speciesNames(s),datasetName,string(baseName),string(gauksName), ...
-                        conditionID(i),ex,ox,media,uptakeExp,umin,uminGroup, ...
+                        conditionID(i),ex,ox,media,uptakeExp,umin,xi, ...
+                        uminGroup,activationStatus, ...
                         rxn,expFlux,predFB,predFG,errFB,errFG, ...
                         fluxStatusB,fluxStatusG};
                 end
@@ -357,26 +382,28 @@ end
 conditionResults = cell2table(RCondition,'VariableNames',{ ...
     'Species','Dataset','BaseModel','GAUKSModel','ConditionID','Substrate', ...
     'OxAvail','Media','UptakeExperimental','UptakeMagnitude', ...
-    'GrowthExperimental','Umin','UminGroup','GrowthBefore','GrowthAfter', ...
+    'GrowthExperimental','Umin','Xi','UminGroup','ActivationStatus', ...
+    'GrowthBefore','GrowthAfter', ...
     'ErrorBefore','ErrorAfter','BaseStatus','GAUKSStatus'});
 
 conditionResults = castTableColumns(conditionResults, ...
     {'Species','Dataset','BaseModel','GAUKSModel','Substrate','OxAvail','Media', ...
-     'UminGroup','BaseStatus','GAUKSStatus'}, ...
+     'UminGroup','ActivationStatus','BaseStatus','GAUKSStatus'}, ...
     {'ConditionID','UptakeExperimental','UptakeMagnitude', ...
-     'GrowthExperimental','Umin','GrowthBefore','GrowthAfter', ...
+     'GrowthExperimental','Umin','Xi','GrowthBefore','GrowthAfter', ...
      'ErrorBefore','ErrorAfter'});
 
 fluxResults = cell2table(RFlux,'VariableNames',{ ...
     'Species','Dataset','BaseModel','GAUKSModel','ConditionID','Substrate','OxAvail', ...
-    'Media','UptakeExperimental','Umin','UminGroup','Reaction', ...
+    'Media','UptakeExperimental','Umin','Xi','UminGroup', ...
+    'ActivationStatus','Reaction', ...
     'FluxExperimental','FluxBefore','FluxAfter','ErrorBefore','ErrorAfter', ...
     'StatusBefore','StatusAfter'});
 
 fluxResults = castTableColumns(fluxResults, ...
     {'Species','Dataset','BaseModel','GAUKSModel','Substrate','OxAvail','Media', ...
-     'UminGroup','Reaction','StatusBefore','StatusAfter'}, ...
-    {'ConditionID','UptakeExperimental','Umin','FluxExperimental', ...
+     'UminGroup','ActivationStatus','Reaction','StatusBefore','StatusAfter'}, ...
+    {'ConditionID','UptakeExperimental','Umin','Xi','FluxExperimental', ...
      'FluxBefore','FluxAfter','ErrorBefore','ErrorAfter'});
 
 dataAudit = cell2table(RAudit,'VariableNames',{ ...
@@ -396,6 +423,11 @@ dataAudit = castTableColumns(dataAudit, ...
 % Keep inactive-threshold exclusions distinct from solver failures.
 dataAudit.NExcludedInactiveUmin = zeros(height(dataAudit),1);
 dataAudit.NEligibleConditions = zeros(height(dataAudit),1);
+dataAudit.NActive = zeros(height(dataAudit),1);
+dataAudit.NInactive = zeros(height(dataAudit),1);
+dataAudit.NInactiveXiZero = zeros(height(dataAudit),1);
+dataAudit.NInactiveBelowUmin = zeros(height(dataAudit),1);
+dataAudit.NUnknownXi = zeros(height(dataAudit),1);
 for p = 1:height(dataAudit)
     pairRows = conditionResults.Species == dataAudit.Species(p) & ...
         conditionResults.Dataset == dataAudit.Dataset(p) & ...
@@ -407,12 +439,24 @@ for p = 1:height(dataAudit)
         conditionResults.UminGroup ~= "ExcludedInactiveUmin" & ...
         (conditionResults.OxAvail == "aerobic" | ...
          conditionResults.OxAvail == "anaerobic"));
+    dataAudit.NActive(p) = sum(pairRows & ...
+        conditionResults.ActivationStatus == "Active");
+    dataAudit.NInactiveXiZero(p) = sum(pairRows & ...
+        conditionResults.ActivationStatus == "Inactive" & ...
+        conditionResults.Xi <= xiZeroTol);
+    dataAudit.NInactiveBelowUmin(p) = sum(pairRows & ...
+        conditionResults.ActivationStatus == "Inactive" & ...
+        conditionResults.Xi > xiZeroTol);
+    dataAudit.NInactive(p) = dataAudit.NInactiveXiZero(p) + ...
+        dataAudit.NInactiveBelowUmin(p);
+    dataAudit.NUnknownXi(p) = sum(pairRows & ...
+        conditionResults.ActivationStatus == "UnknownXi");
 end
 
-%% Per-model-pair RMSE summary: All / AboveUmin / BelowUmin (separated by Dataset)
+%% Per-model-pair RMSE by penalty activity and uptake/Umin (per Dataset)
 pairKeys = unique(conditionResults(:, ...
     {'Species','Dataset','BaseModel','GAUKSModel'}),'rows','stable');
-groupNames = ["All","AboveUmin","BelowUmin"];
+groupNames = ["All","Active","Inactive"];
 RPairSummary = cell(0,24);
 
 for p = 1:height(pairKeys)
@@ -429,12 +473,14 @@ for p = 1:height(pairKeys)
     for gg = 1:numel(groupNames)
         groupName = groupNames(gg);
 
-        maskGroupC = groupMask(conditionResults.UminGroup,groupName);
+        maskGroupC = groupMask(conditionResults.UminGroup, ...
+            conditionResults.ActivationStatus,groupName);
         supportedC = conditionResults.OxAvail == "aerobic" | ...
                      conditionResults.OxAvail == "anaerobic";
         C = conditionResults(maskPairC & maskGroupC & supportedC,:);
 
-        maskGroupF = groupMask(fluxResults.UminGroup,groupName);
+        maskGroupF = groupMask(fluxResults.UminGroup, ...
+            fluxResults.ActivationStatus,groupName);
         supportedF = fluxResults.OxAvail == "aerobic" | ...
                      fluxResults.OxAvail == "anaerobic";
         F = fluxResults(maskPairF & maskGroupF & supportedF,:);
@@ -595,7 +641,8 @@ bioOutput = table( ...
     conditionResults.Substrate,conditionResults.OxAvail, ...
     conditionResults.Media,conditionResults.UptakeExperimental, ...
     conditionResults.UptakeMagnitude,conditionResults.Umin, ...
-    conditionResults.UminGroup,repmat("Biomass",nBioRows,1), ...
+    conditionResults.Xi,conditionResults.UminGroup, ...
+    conditionResults.ActivationStatus,repmat("Biomass",nBioRows,1), ...
     bioReaction,conditionResults.GrowthExperimental, ...
     conditionResults.GrowthBefore,conditionResults.GrowthAfter, ...
     conditionResults.ErrorBefore,conditionResults.ErrorAfter, ...
@@ -603,7 +650,7 @@ bioOutput = table( ...
     'VariableNames',{ ...
     'Species','Dataset','BaseModel','GAUKSModel','ConditionID','Substrate', ...
     'OxAvail','Media','UptakeExperimental','UptakeMagnitude','Umin', ...
-    'UminGroup','MetricType','Reaction','ExperimentalValue', ...
+    'Xi','UminGroup','ActivationStatus','MetricType','Reaction','ExperimentalValue', ...
     'PredictionBefore','PredictionAfter','ErrorBefore','ErrorAfter', ...
     'StatusBefore','StatusAfter'});
 
@@ -613,7 +660,8 @@ fluxOutput = table( ...
     fluxResults.ConditionID,fluxResults.Substrate,fluxResults.OxAvail, ...
     fluxResults.Media,fluxResults.UptakeExperimental, ...
     abs(fluxResults.UptakeExperimental),fluxResults.Umin, ...
-    fluxResults.UminGroup,repmat("Exchange",nFluxRows,1), ...
+    fluxResults.Xi,fluxResults.UminGroup, ...
+    fluxResults.ActivationStatus,repmat("Exchange",nFluxRows,1), ...
     fluxResults.Reaction,fluxResults.FluxExperimental, ...
     fluxResults.FluxBefore,fluxResults.FluxAfter, ...
     fluxResults.ErrorBefore,fluxResults.ErrorAfter, ...
@@ -621,7 +669,7 @@ fluxOutput = table( ...
     'VariableNames',{ ...
     'Species','Dataset','BaseModel','GAUKSModel','ConditionID','Substrate', ...
     'OxAvail','Media','UptakeExperimental','UptakeMagnitude','Umin', ...
-    'UminGroup','MetricType','Reaction','ExperimentalValue', ...
+    'Xi','UminGroup','ActivationStatus','MetricType','Reaction','ExperimentalValue', ...
     'PredictionBefore','PredictionAfter','ErrorBefore','ErrorAfter', ...
     'StatusBefore','StatusAfter'});
 
@@ -632,15 +680,10 @@ conditionPredictions.IncludedInPairedRMSE = ...
     isfinite(conditionPredictions.PredictionAfter);
 
 %% Export the four requested result sheets
-outDir = fileparts(mfilename('fullpath'));
-if ~exist(outDir,'dir')
-    mkdir(outDir);
-end
-
+outDir = fullfile(fileparts(mfilename('fullpath')), 'outputs', ...
+    ['growth_', datestr(now, 'yyyymmdd_HHMMSS')]);
+mkdir(outDir);
 outFile = fullfile(outDir,'GAUKS_Growth_Experiment_RMSE_Analysis.xlsx');
-if exist(outFile,'file')
-    delete(outFile);
-end
 
 writetable(conditionPredictions,outFile,'Sheet','ConditionPredictions');
 writetable(pairSummary,outFile,'Sheet','PairSummary');
@@ -695,11 +738,15 @@ function T = castTableColumns(T,stringVars,numericVars)
     end
 end
 
-function mask = groupMask(groupColumn,groupName)
+function mask = groupMask(uminGroup,activationStatus,groupName)
     if groupName == "All"
-        mask = groupColumn ~= "ExcludedInactiveUmin";
+        mask = uminGroup ~= "ExcludedInactiveUmin";
+    elseif groupName == "Active"
+        mask = activationStatus == "Active";
+    elseif groupName == "Inactive"
+        mask = activationStatus == "Inactive";
     else
-        mask = groupColumn == groupName;
+        mask = uminGroup == groupName;
     end
 end
 
@@ -811,4 +858,25 @@ function [ciLow,ciHigh] = bootstrapMeanCI(values,nBoot)
         bootMeans(b) = mean(values(idx));
     end
     [ciLow,ciHigh] = percentileCI(bootMeans);
+end
+
+function sol = solveParsimoniousLP(model)
+    model.rev = double(model.lb < 0);
+    solFBA = solveLP(model, 0);
+    sol = solFBA;
+    if isempty(solFBA.x) || solFBA.stat ~= 1
+        return
+    end
+
+    idxObj = find(model.c ~= 0);
+    assert(isscalar(idxObj) && model.c(idxObj) == 1, ...
+        '99%% pFBA requires one objective reaction with coefficient 1.');
+    pModel = model;
+    pModel.lb(idxObj) = max(pModel.lb(idxObj), 0.99 * solFBA.f);
+    pModel.c(:) = 0;
+    solPFBA = solveLP(pModel, 1);
+    if ~isempty(solPFBA.x) && solPFBA.stat == 1
+        sol = solPFBA;
+        sol.f = solPFBA.x(idxObj);
+    end
 end

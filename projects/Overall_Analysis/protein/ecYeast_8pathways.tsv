@@ -1,0 +1,799 @@
+UniProt	Pathway
+A2P2R3	Amino Acid Biosynthesis
+O13525	Lipid & Cofactor Metabolism
+P00044	Oxidative Phosphorylation
+P00045	Oxidative Phosphorylation
+P00127	Oxidative Phosphorylation
+P00128	Oxidative Phosphorylation
+P00163	Oxidative Phosphorylation
+P00330	Amino Acid Biosynthesis
+P00330	Glycolysis / Gluconeogenesis
+P00330	Lipid & Cofactor Metabolism
+P00331	Amino Acid Biosynthesis
+P00331	Glycolysis / Gluconeogenesis
+P00331	Lipid & Cofactor Metabolism
+P00358	Amino Acid Biosynthesis
+P00358	Glycolysis / Gluconeogenesis
+P00359	Amino Acid Biosynthesis
+P00359	Glycolysis / Gluconeogenesis
+P00360	Amino Acid Biosynthesis
+P00360	Glycolysis / Gluconeogenesis
+P00401	Oxidative Phosphorylation
+P00410	Oxidative Phosphorylation
+P00420	Oxidative Phosphorylation
+P00424	Oxidative Phosphorylation
+P00425	Oxidative Phosphorylation
+P00427	Oxidative Phosphorylation
+P00498	Amino Acid Biosynthesis
+P00549	Amino Acid Biosynthesis
+P00549	Glycolysis / Gluconeogenesis
+P00560	Amino Acid Biosynthesis
+P00560	Glycolysis / Gluconeogenesis
+P00572	Nucleotide & Purine/Pyrimidine
+P00635	Lipid & Cofactor Metabolism
+P00812	Amino Acid Biosynthesis
+P00815	Amino Acid Biosynthesis
+P00817	Oxidative Phosphorylation
+P00830	Oxidative Phosphorylation
+P00854	Oxidative Phosphorylation
+P00856	Oxidative Phosphorylation
+P00890	Amino Acid Biosynthesis
+P00890	TCA Cycle & Glyoxylate
+P00899	Amino Acid Biosynthesis
+P00912	Amino Acid Biosynthesis
+P00924	Amino Acid Biosynthesis
+P00924	Glycolysis / Gluconeogenesis
+P00925	Amino Acid Biosynthesis
+P00925	Glycolysis / Gluconeogenesis
+P00927	Amino Acid Biosynthesis
+P00931	Amino Acid Biosynthesis
+P00937	Amino Acid Biosynthesis
+P00942	Amino Acid Biosynthesis
+P00942	Glycolysis / Gluconeogenesis
+P00942	Lipid & Cofactor Metabolism
+P00950	Amino Acid Biosynthesis
+P00950	Glycolysis / Gluconeogenesis
+P03873	Oxidative Phosphorylation
+P03878	Oxidative Phosphorylation
+P03879	Oxidative Phosphorylation
+P03962	Nucleotide & Purine/Pyrimidine
+P03965	Amino Acid Biosynthesis
+P03965	Nucleotide & Purine/Pyrimidine
+P04037	Oxidative Phosphorylation
+P04039	Oxidative Phosphorylation
+P04046	Amino Acid Biosynthesis
+P04046	Nucleotide & Purine/Pyrimidine
+P04076	Amino Acid Biosynthesis
+P04161	Nucleotide & Purine/Pyrimidine
+P04173	Amino Acid Biosynthesis
+P04397	Glycolysis / Gluconeogenesis
+P04806	Glycolysis / Gluconeogenesis
+P04807	Glycolysis / Gluconeogenesis
+P05030	Oxidative Phosphorylation
+P05150	Amino Acid Biosynthesis
+P05373	Lipid & Cofactor Metabolism
+P05374	Lipid & Cofactor Metabolism
+P05375	Lipid & Cofactor Metabolism
+P05626	Oxidative Phosphorylation
+P05694	Amino Acid Biosynthesis
+P06106	Amino Acid Biosynthesis
+P06115	Amino Acid Biosynthesis
+P06115	TCA Cycle & Glyoxylate
+P06168	Amino Acid Biosynthesis
+P06168	Lipid & Cofactor Metabolism
+P06169	Glycolysis / Gluconeogenesis
+P06174	Lipid & Cofactor Metabolism
+P06182	Lipid & Cofactor Metabolism
+P06197	Lipid & Cofactor Metabolism
+P06208	Amino Acid Biosynthesis
+P06633	Amino Acid Biosynthesis
+P06700	Lipid & Cofactor Metabolism
+P06773	Nucleotide & Purine/Pyrimidine
+P06776	Nucleotide & Purine/Pyrimidine
+P06785	Nucleotide & Purine/Pyrimidine
+P07143	Oxidative Phosphorylation
+P07149	Lipid & Cofactor Metabolism
+P07170	Lipid & Cofactor Metabolism
+P07170	Nucleotide & Purine/Pyrimidine
+P07172	Amino Acid Biosynthesis
+P07244	Nucleotide & Purine/Pyrimidine
+P07246	Amino Acid Biosynthesis
+P07246	Glycolysis / Gluconeogenesis
+P07246	Lipid & Cofactor Metabolism
+P07250	Lipid & Cofactor Metabolism
+P07251	Oxidative Phosphorylation
+P07255	Oxidative Phosphorylation
+P07256	Oxidative Phosphorylation
+P07257	Oxidative Phosphorylation
+P07258	Amino Acid Biosynthesis
+P07258	Nucleotide & Purine/Pyrimidine
+P07259	Amino Acid Biosynthesis
+P07259	Nucleotide & Purine/Pyrimidine
+P07262	Amino Acid Biosynthesis
+P07264	Amino Acid Biosynthesis
+P07275	Amino Acid Biosynthesis
+P07285	Amino Acid Biosynthesis
+P07342	Amino Acid Biosynthesis
+P07342	Lipid & Cofactor Metabolism
+P07702	Amino Acid Biosynthesis
+P07807	Lipid & Cofactor Metabolism
+P07991	Amino Acid Biosynthesis
+P08067	Oxidative Phosphorylation
+P08417	TCA Cycle & Glyoxylate
+P08432	Amino Acid Biosynthesis
+P08456	Amino Acid Biosynthesis
+P08456	Lipid & Cofactor Metabolism
+P08465	Amino Acid Biosynthesis
+P08525	Oxidative Phosphorylation
+P08536	Nucleotide & Purine/Pyrimidine
+P08566	Amino Acid Biosynthesis
+P08678	Nucleotide & Purine/Pyrimidine
+P08679	Amino Acid Biosynthesis
+P08679	TCA Cycle & Glyoxylate
+P09201	Glycolysis / Gluconeogenesis
+P09201	Pentose Phosphate Pathway
+P09368	Amino Acid Biosynthesis
+P09457	Oxidative Phosphorylation
+P09624	Amino Acid Biosynthesis
+P09624	Glycolysis / Gluconeogenesis
+P09624	Lipid & Cofactor Metabolism
+P09624	TCA Cycle & Glyoxylate
+P09938	Nucleotide & Purine/Pyrimidine
+P09950	Amino Acid Biosynthesis
+P09950	Lipid & Cofactor Metabolism
+P0CX10	Amino Acid Biosynthesis
+P0CX10	Glycolysis / Gluconeogenesis
+P0CX11	Amino Acid Biosynthesis
+P0CX11	Glycolysis / Gluconeogenesis
+P0CX77	Amino Acid Biosynthesis
+P0CX78	Amino Acid Biosynthesis
+P0CX79	Amino Acid Biosynthesis
+P0CZ17	Amino Acid Biosynthesis
+P10127	Amino Acid Biosynthesis
+P10127	Glycolysis / Gluconeogenesis
+P10127	Lipid & Cofactor Metabolism
+P10174	Oxidative Phosphorylation
+P10614	Lipid & Cofactor Metabolism
+P10659	Amino Acid Biosynthesis
+P10869	Amino Acid Biosynthesis
+P10963	Glycolysis / Gluconeogenesis
+P10963	TCA Cycle & Glyoxylate
+P11154	Amino Acid Biosynthesis
+P11154	TCA Cycle & Glyoxylate
+P11353	Lipid & Cofactor Metabolism
+P11412	Pentose Phosphate Pathway
+P11491	Lipid & Cofactor Metabolism
+P11986	Lipid & Cofactor Metabolism
+P12695	Glycolysis / Gluconeogenesis
+P12695	Lipid & Cofactor Metabolism
+P12695	TCA Cycle & Glyoxylate
+P12709	Glycolysis / Gluconeogenesis
+P12709	Pentose Phosphate Pathway
+P12866	Substrate Transport & Boundary
+P13259	Lipid & Cofactor Metabolism
+P13298	Nucleotide & Purine/Pyrimidine
+P13663	Amino Acid Biosynthesis
+P13711	Lipid & Cofactor Metabolism
+P14065	Lipid & Cofactor Metabolism
+P14540	Amino Acid Biosynthesis
+P14540	Glycolysis / Gluconeogenesis
+P14540	Pentose Phosphate Pathway
+P14742	Amino Acid Biosynthesis
+P14772	Substrate Transport & Boundary
+P14843	Amino Acid Biosynthesis
+P15019	Amino Acid Biosynthesis
+P15019	Pentose Phosphate Pathway
+P15202	Amino Acid Biosynthesis
+P15202	TCA Cycle & Glyoxylate
+P15274	Nucleotide & Purine/Pyrimidine
+P15454	Nucleotide & Purine/Pyrimidine
+P15700	Nucleotide & Purine/Pyrimidine
+P15807	Lipid & Cofactor Metabolism
+P16120	Amino Acid Biosynthesis
+P16120	Lipid & Cofactor Metabolism
+P16140	Oxidative Phosphorylation
+P16387	Glycolysis / Gluconeogenesis
+P16387	Lipid & Cofactor Metabolism
+P16387	TCA Cycle & Glyoxylate
+P16467	Glycolysis / Gluconeogenesis
+P16550	Nucleotide & Purine/Pyrimidine
+P16622	Lipid & Cofactor Metabolism
+P16861	Amino Acid Biosynthesis
+P16861	Glycolysis / Gluconeogenesis
+P16861	Pentose Phosphate Pathway
+P16862	Amino Acid Biosynthesis
+P16862	Glycolysis / Gluconeogenesis
+P16862	Pentose Phosphate Pathway
+P17255	Oxidative Phosphorylation
+P17423	Amino Acid Biosynthesis
+P17505	Amino Acid Biosynthesis
+P17505	TCA Cycle & Glyoxylate
+P17649	Amino Acid Biosynthesis
+P17709	Glycolysis / Gluconeogenesis
+P17898	Lipid & Cofactor Metabolism
+P18544	Amino Acid Biosynthesis
+P18562	Nucleotide & Purine/Pyrimidine
+P19097	Lipid & Cofactor Metabolism
+P19262	Amino Acid Biosynthesis
+P19262	Lipid & Cofactor Metabolism
+P19262	TCA Cycle & Glyoxylate
+P19358	Amino Acid Biosynthesis
+P19414	Amino Acid Biosynthesis
+P19414	TCA Cycle & Glyoxylate
+P19516	Oxidative Phosphorylation
+P19657	Oxidative Phosphorylation
+P20049	Amino Acid Biosynthesis
+P20051	Nucleotide & Purine/Pyrimidine
+P20485	Lipid & Cofactor Metabolism
+P20967	Lipid & Cofactor Metabolism
+P20967	TCA Cycle & Glyoxylate
+P21182	Amino Acid Biosynthesis
+P21264	Nucleotide & Purine/Pyrimidine
+P21306	Oxidative Phosphorylation
+P21373	Lipid & Cofactor Metabolism
+P21524	Nucleotide & Purine/Pyrimidine
+P21592	Lipid & Cofactor Metabolism
+P21592	Oxidative Phosphorylation
+P21672	Nucleotide & Purine/Pyrimidine
+P21801	Oxidative Phosphorylation
+P21801	TCA Cycle & Glyoxylate
+P21826	TCA Cycle & Glyoxylate
+P21954	Amino Acid Biosynthesis
+P21954	TCA Cycle & Glyoxylate
+P22108	Nucleotide & Purine/Pyrimidine
+P22133	Amino Acid Biosynthesis
+P22133	TCA Cycle & Glyoxylate
+P22140	Lipid & Cofactor Metabolism
+P22203	Oxidative Phosphorylation
+P22289	Oxidative Phosphorylation
+P22434	Nucleotide & Purine/Pyrimidine
+P22543	Lipid & Cofactor Metabolism
+P22580	Amino Acid Biosynthesis
+P22768	Amino Acid Biosynthesis
+P23254	Amino Acid Biosynthesis
+P23254	Pentose Phosphate Pathway
+P23501	Lipid & Cofactor Metabolism
+P23542	Amino Acid Biosynthesis
+P23968	Oxidative Phosphorylation
+P24031	Lipid & Cofactor Metabolism
+P25045	Lipid & Cofactor Metabolism
+P25087	Lipid & Cofactor Metabolism
+P25332	Pentose Phosphate Pathway
+P25335	Nucleotide & Purine/Pyrimidine
+P25340	Lipid & Cofactor Metabolism
+P25349	Lipid & Cofactor Metabolism
+P25358	Lipid & Cofactor Metabolism
+P25371	Substrate Transport & Boundary
+P25374	Lipid & Cofactor Metabolism
+P25377	Glycolysis / Gluconeogenesis
+P25377	Lipid & Cofactor Metabolism
+P25379	Amino Acid Biosynthesis
+P25515	Oxidative Phosphorylation
+P25576	Lipid & Cofactor Metabolism
+P25578	Lipid & Cofactor Metabolism
+P25605	Amino Acid Biosynthesis
+P25605	Lipid & Cofactor Metabolism
+P25628	Lipid & Cofactor Metabolism
+P25641	Lipid & Cofactor Metabolism
+P26263	Glycolysis / Gluconeogenesis
+P26364	Nucleotide & Purine/Pyrimidine
+P27515	Nucleotide & Purine/Pyrimidine
+P27616	Nucleotide & Purine/Pyrimidine
+P27680	Lipid & Cofactor Metabolism
+P27796	Amino Acid Biosynthesis
+P27796	Lipid & Cofactor Metabolism
+P28239	Oxidative Phosphorylation
+P28240	TCA Cycle & Glyoxylate
+P28241	Amino Acid Biosynthesis
+P28241	TCA Cycle & Glyoxylate
+P28272	Nucleotide & Purine/Pyrimidine
+P28274	Nucleotide & Purine/Pyrimidine
+P28321	Lipid & Cofactor Metabolism
+P28496	Lipid & Cofactor Metabolism
+P28777	Amino Acid Biosynthesis
+P28789	Lipid & Cofactor Metabolism
+P28817	Amino Acid Biosynthesis
+P28834	Amino Acid Biosynthesis
+P28834	TCA Cycle & Glyoxylate
+P29704	Lipid & Cofactor Metabolism
+P30402	Nucleotide & Purine/Pyrimidine
+P30624	Lipid & Cofactor Metabolism
+P30902	Oxidative Phosphorylation
+P30952	TCA Cycle & Glyoxylate
+P31116	Amino Acid Biosynthesis
+P31373	Amino Acid Biosynthesis
+P31412	Oxidative Phosphorylation
+P32178	Amino Acid Biosynthesis
+P32190	Lipid & Cofactor Metabolism
+P32191	Lipid & Cofactor Metabolism
+P32263	Amino Acid Biosynthesis
+P32264	Amino Acid Biosynthesis
+P32288	Amino Acid Biosynthesis
+P32288	TCA Cycle & Glyoxylate
+P32318	Lipid & Cofactor Metabolism
+P32327	Amino Acid Biosynthesis
+P32327	TCA Cycle & Glyoxylate
+P32340	Oxidative Phosphorylation
+P32347	Lipid & Cofactor Metabolism
+P32352	Lipid & Cofactor Metabolism
+P32353	Lipid & Cofactor Metabolism
+P32366	Oxidative Phosphorylation
+P32368	Lipid & Cofactor Metabolism
+P32375	Nucleotide & Purine/Pyrimidine
+P32378	Lipid & Cofactor Metabolism
+P32383	Lipid & Cofactor Metabolism
+P32419	Amino Acid Biosynthesis
+P32419	TCA Cycle & Glyoxylate
+P32449	Amino Acid Biosynthesis
+P32451	Lipid & Cofactor Metabolism
+P32452	Amino Acid Biosynthesis
+P32459	Nucleotide & Purine/Pyrimidine
+P32462	Lipid & Cofactor Metabolism
+P32463	Oxidative Phosphorylation
+P32473	Glycolysis / Gluconeogenesis
+P32473	Lipid & Cofactor Metabolism
+P32473	TCA Cycle & Glyoxylate
+P32476	Lipid & Cofactor Metabolism
+P32477	Amino Acid Biosynthesis
+P32563	Oxidative Phosphorylation
+P32567	Lipid & Cofactor Metabolism
+P32568	Substrate Transport & Boundary
+P32582	Amino Acid Biosynthesis
+P32610	Oxidative Phosphorylation
+P32626	Amino Acid Biosynthesis
+P32771	Amino Acid Biosynthesis
+P32771	Glycolysis / Gluconeogenesis
+P32771	Lipid & Cofactor Metabolism
+P32784	Lipid & Cofactor Metabolism
+P32799	Oxidative Phosphorylation
+P32842	Oxidative Phosphorylation
+P32874	Lipid & Cofactor Metabolism
+P32875	Lipid & Cofactor Metabolism
+P32895	Amino Acid Biosynthesis
+P32895	Nucleotide & Purine/Pyrimidine
+P32895	Pentose Phosphate Pathway
+P33302	Substrate Transport & Boundary
+P33310	Substrate Transport & Boundary
+P33311	Substrate Transport & Boundary
+P33312	Lipid & Cofactor Metabolism
+P33315	Amino Acid Biosynthesis
+P33315	Pentose Phosphate Pathway
+P33317	Nucleotide & Purine/Pyrimidine
+P33327	Amino Acid Biosynthesis
+P33330	Amino Acid Biosynthesis
+P33330	Lipid & Cofactor Metabolism
+P33333	Lipid & Cofactor Metabolism
+P33401	Glycolysis / Gluconeogenesis
+P33401	Nucleotide & Purine/Pyrimidine
+P33401	Pentose Phosphate Pathway
+P33412	Lipid & Cofactor Metabolism
+P33421	Oxidative Phosphorylation
+P33421	TCA Cycle & Glyoxylate
+P33734	Amino Acid Biosynthesis
+P33751	Lipid & Cofactor Metabolism
+P34163	Lipid & Cofactor Metabolism
+P34230	Substrate Transport & Boundary
+P34756	Lipid & Cofactor Metabolism
+P35202	Lipid & Cofactor Metabolism
+P35731	Lipid & Cofactor Metabolism
+P35842	Lipid & Cofactor Metabolism
+P36001	Lipid & Cofactor Metabolism
+P36010	Nucleotide & Purine/Pyrimidine
+P36076	Lipid & Cofactor Metabolism
+P36088	Amino Acid Biosynthesis
+P36126	Lipid & Cofactor Metabolism
+P36148	Lipid & Cofactor Metabolism
+P36150	Lipid & Cofactor Metabolism
+P36165	Lipid & Cofactor Metabolism
+P36973	Nucleotide & Purine/Pyrimidine
+P37012	Glycolysis / Gluconeogenesis
+P37012	Nucleotide & Purine/Pyrimidine
+P37012	Pentose Phosphate Pathway
+P37254	Lipid & Cofactor Metabolism
+P37262	Pentose Phosphate Pathway
+P37291	Amino Acid Biosynthesis
+P37291	TCA Cycle & Glyoxylate
+P37292	Amino Acid Biosynthesis
+P37292	TCA Cycle & Glyoxylate
+P37296	Oxidative Phosphorylation
+P37297	Lipid & Cofactor Metabolism
+P37298	Oxidative Phosphorylation
+P37298	TCA Cycle & Glyoxylate
+P37299	Oxidative Phosphorylation
+P37303	Amino Acid Biosynthesis
+P38009	Nucleotide & Purine/Pyrimidine
+P38063	Amino Acid Biosynthesis
+P38063	Nucleotide & Purine/Pyrimidine
+P38063	Pentose Phosphate Pathway
+P38066	Lipid & Cofactor Metabolism
+P38067	Amino Acid Biosynthesis
+P38067	Lipid & Cofactor Metabolism
+P38071	Lipid & Cofactor Metabolism
+P38075	Lipid & Cofactor Metabolism
+P38077	Oxidative Phosphorylation
+P38113	Amino Acid Biosynthesis
+P38113	Glycolysis / Gluconeogenesis
+P38113	Lipid & Cofactor Metabolism
+P38122	Lipid & Cofactor Metabolism
+P38137	TCA Cycle & Glyoxylate
+P38145	Lipid & Cofactor Metabolism
+P38169	Amino Acid Biosynthesis
+P38221	Lipid & Cofactor Metabolism
+P38234	Lipid & Cofactor Metabolism
+P38286	Lipid & Cofactor Metabolism
+P38298	Lipid & Cofactor Metabolism
+P38331	Nucleotide & Purine/Pyrimidine
+P38342	Lipid & Cofactor Metabolism
+P38604	Lipid & Cofactor Metabolism
+P38620	Amino Acid Biosynthesis
+P38620	Nucleotide & Purine/Pyrimidine
+P38620	Pentose Phosphate Pathway
+P38625	Nucleotide & Purine/Pyrimidine
+P38627	Nucleotide & Purine/Pyrimidine
+P38635	Amino Acid Biosynthesis
+P38689	Amino Acid Biosynthesis
+P38689	Nucleotide & Purine/Pyrimidine
+P38689	Pentose Phosphate Pathway
+P38690	Amino Acid Biosynthesis
+P38693	Lipid & Cofactor Metabolism
+P38697	Nucleotide & Purine/Pyrimidine
+P38698	Nucleotide & Purine/Pyrimidine
+P38703	Lipid & Cofactor Metabolism
+P38710	Lipid & Cofactor Metabolism
+P38720	Pentose Phosphate Pathway
+P38787	Lipid & Cofactor Metabolism
+P38790	Lipid & Cofactor Metabolism
+P38795	Lipid & Cofactor Metabolism
+P38812	Lipid & Cofactor Metabolism
+P38818	Amino Acid Biosynthesis
+P38827	Amino Acid Biosynthesis
+P38840	Amino Acid Biosynthesis
+P38858	Pentose Phosphate Pathway
+P38891	Amino Acid Biosynthesis
+P38891	Lipid & Cofactor Metabolism
+P38913	Lipid & Cofactor Metabolism
+P38972	Nucleotide & Purine/Pyrimidine
+P38986	Amino Acid Biosynthesis
+P38992	Lipid & Cofactor Metabolism
+P38994	Lipid & Cofactor Metabolism
+P38998	Amino Acid Biosynthesis
+P38999	Amino Acid Biosynthesis
+P39002	Lipid & Cofactor Metabolism
+P39006	Lipid & Cofactor Metabolism
+P39104	Lipid & Cofactor Metabolism
+P39105	Lipid & Cofactor Metabolism
+P39109	Substrate Transport & Boundary
+P39111	Oxidative Phosphorylation
+P39518	Lipid & Cofactor Metabolism
+P39522	Amino Acid Biosynthesis
+P39522	Lipid & Cofactor Metabolism
+P39525	Lipid & Cofactor Metabolism
+P39533	Amino Acid Biosynthesis
+P39540	Lipid & Cofactor Metabolism
+P39683	Lipid & Cofactor Metabolism
+P39708	Amino Acid Biosynthesis
+P39726	Amino Acid Biosynthesis
+P39726	Lipid & Cofactor Metabolism
+P39726	TCA Cycle & Glyoxylate
+P39946	Lipid & Cofactor Metabolism
+P39954	Amino Acid Biosynthesis
+P39988	Lipid & Cofactor Metabolism
+P40009	Nucleotide & Purine/Pyrimidine
+P40012	Lipid & Cofactor Metabolism
+P40015	Lipid & Cofactor Metabolism
+P40025	Lipid & Cofactor Metabolism
+P40047	Amino Acid Biosynthesis
+P40047	Glycolysis / Gluconeogenesis
+P40047	Lipid & Cofactor Metabolism
+P40054	Amino Acid Biosynthesis
+P40086	Lipid & Cofactor Metabolism
+P40086	Oxidative Phosphorylation
+P40106	Lipid & Cofactor Metabolism
+P40215	Oxidative Phosphorylation
+P40308	Lipid & Cofactor Metabolism
+P40319	Lipid & Cofactor Metabolism
+P40345	Lipid & Cofactor Metabolism
+P40347	Lipid & Cofactor Metabolism
+P40360	Amino Acid Biosynthesis
+P40416	Substrate Transport & Boundary
+P40447	Amino Acid Biosynthesis
+P40459	Lipid & Cofactor Metabolism
+P40471	Lipid & Cofactor Metabolism
+P40495	Amino Acid Biosynthesis
+P40506	Lipid & Cofactor Metabolism
+P40510	Amino Acid Biosynthesis
+P40545	Amino Acid Biosynthesis
+P40550	Substrate Transport & Boundary
+P40559	Lipid & Cofactor Metabolism
+P40857	Lipid & Cofactor Metabolism
+P40970	Lipid & Cofactor Metabolism
+P41277	Lipid & Cofactor Metabolism
+P41338	Amino Acid Biosynthesis
+P41338	Lipid & Cofactor Metabolism
+P41338	TCA Cycle & Glyoxylate
+P41735	Lipid & Cofactor Metabolism
+P41807	Oxidative Phosphorylation
+P41835	Lipid & Cofactor Metabolism
+P41903	Lipid & Cofactor Metabolism
+P41909	Substrate Transport & Boundary
+P41911	Lipid & Cofactor Metabolism
+P41939	Amino Acid Biosynthesis
+P41939	TCA Cycle & Glyoxylate
+P42222	Amino Acid Biosynthesis
+P42222	Glycolysis / Gluconeogenesis
+P42837	Lipid & Cofactor Metabolism
+P42883	Lipid & Cofactor Metabolism
+P42938	Amino Acid Biosynthesis
+P42938	Lipid & Cofactor Metabolism
+P42938	TCA Cycle & Glyoxylate
+P42941	Amino Acid Biosynthesis
+P42951	Lipid & Cofactor Metabolism
+P43534	Lipid & Cofactor Metabolism
+P43544	Lipid & Cofactor Metabolism
+P43545	Lipid & Cofactor Metabolism
+P43550	Lipid & Cofactor Metabolism
+P43567	Amino Acid Biosynthesis
+P43567	TCA Cycle & Glyoxylate
+P43619	Lipid & Cofactor Metabolism
+P43623	Amino Acid Biosynthesis
+P43635	Amino Acid Biosynthesis
+P43635	TCA Cycle & Glyoxylate
+P46367	Amino Acid Biosynthesis
+P46367	Glycolysis / Gluconeogenesis
+P46367	Lipid & Cofactor Metabolism
+P46655	Lipid & Cofactor Metabolism
+P46969	Amino Acid Biosynthesis
+P46969	Pentose Phosphate Pathway
+P46995	Amino Acid Biosynthesis
+P47013	Lipid & Cofactor Metabolism
+P47039	Amino Acid Biosynthesis
+P47051	Lipid & Cofactor Metabolism
+P47095	Amino Acid Biosynthesis
+P47096	Amino Acid Biosynthesis
+P47119	Nucleotide & Purine/Pyrimidine
+P47125	Amino Acid Biosynthesis
+P47143	Nucleotide & Purine/Pyrimidine
+P47147	Lipid & Cofactor Metabolism
+P47164	Amino Acid Biosynthesis
+P47176	Amino Acid Biosynthesis
+P47176	Lipid & Cofactor Metabolism
+P47183	Lipid & Cofactor Metabolism
+P47771	Amino Acid Biosynthesis
+P47771	Glycolysis / Gluconeogenesis
+P47771	Lipid & Cofactor Metabolism
+P47912	Lipid & Cofactor Metabolism
+P48015	Amino Acid Biosynthesis
+P48015	Lipid & Cofactor Metabolism
+P48015	TCA Cycle & Glyoxylate
+P48445	Lipid & Cofactor Metabolism
+P48525	Lipid & Cofactor Metabolism
+P48570	Amino Acid Biosynthesis
+P48836	Oxidative Phosphorylation
+P49017	Lipid & Cofactor Metabolism
+P49089	Amino Acid Biosynthesis
+P49090	Amino Acid Biosynthesis
+P49095	Amino Acid Biosynthesis
+P49095	Lipid & Cofactor Metabolism
+P49095	TCA Cycle & Glyoxylate
+P49367	Amino Acid Biosynthesis
+P49435	Nucleotide & Purine/Pyrimidine
+P49723	Nucleotide & Purine/Pyrimidine
+P49775	Nucleotide & Purine/Pyrimidine
+P49954	Amino Acid Biosynthesis
+P50094	Nucleotide & Purine/Pyrimidine
+P50095	Nucleotide & Purine/Pyrimidine
+P50113	Lipid & Cofactor Metabolism
+P50264	Amino Acid Biosynthesis
+P50264	Lipid & Cofactor Metabolism
+P50277	Lipid & Cofactor Metabolism
+P50278	Pentose Phosphate Pathway
+P50861	Lipid & Cofactor Metabolism
+P50942	Lipid & Cofactor Metabolism
+P51533	Substrate Transport & Boundary
+P51601	Lipid & Cofactor Metabolism
+P52290	Lipid & Cofactor Metabolism
+P52489	Amino Acid Biosynthesis
+P52489	Glycolysis / Gluconeogenesis
+P52892	Amino Acid Biosynthesis
+P52893	Amino Acid Biosynthesis
+P52910	Glycolysis / Gluconeogenesis
+P52910	TCA Cycle & Glyoxylate
+P53037	Lipid & Cofactor Metabolism
+P53045	Lipid & Cofactor Metabolism
+P53049	Substrate Transport & Boundary
+P53078	Lipid & Cofactor Metabolism
+P53090	Amino Acid Biosynthesis
+P53090	Lipid & Cofactor Metabolism
+P53095	Amino Acid Biosynthesis
+P53101	Amino Acid Biosynthesis
+P53144	Nucleotide & Purine/Pyrimidine
+P53164	Lipid & Cofactor Metabolism
+P53184	Lipid & Cofactor Metabolism
+P53199	Lipid & Cofactor Metabolism
+P53204	Lipid & Cofactor Metabolism
+P53206	Amino Acid Biosynthesis
+P53210	Lipid & Cofactor Metabolism
+P53228	Amino Acid Biosynthesis
+P53228	Pentose Phosphate Pathway
+P53264	Lipid & Cofactor Metabolism
+P53312	TCA Cycle & Glyoxylate
+P53315	Pentose Phosphate Pathway
+P53318	Lipid & Cofactor Metabolism
+P53319	Pentose Phosphate Pathway
+P53332	Lipid & Cofactor Metabolism
+P53598	TCA Cycle & Glyoxylate
+P53629	Lipid & Cofactor Metabolism
+P53630	Lipid & Cofactor Metabolism
+P53685	Lipid & Cofactor Metabolism
+P53686	Lipid & Cofactor Metabolism
+P53687	Lipid & Cofactor Metabolism
+P53688	Lipid & Cofactor Metabolism
+P53727	Lipid & Cofactor Metabolism
+P53756	Substrate Transport & Boundary
+P53823	Lipid & Cofactor Metabolism
+P53824	Lipid & Cofactor Metabolism
+P53839	TCA Cycle & Glyoxylate
+P53848	Lipid & Cofactor Metabolism
+P53889	Amino Acid Biosynthesis
+P53909	Nucleotide & Purine/Pyrimidine
+P53915	Lipid & Cofactor Metabolism
+P53916	Lipid & Cofactor Metabolism
+P53934	Amino Acid Biosynthesis
+P53982	Amino Acid Biosynthesis
+P53982	TCA Cycle & Glyoxylate
+P54113	Nucleotide & Purine/Pyrimidine
+P54114	Amino Acid Biosynthesis
+P54114	Glycolysis / Gluconeogenesis
+P54114	Lipid & Cofactor Metabolism
+P54115	Amino Acid Biosynthesis
+P54115	Glycolysis / Gluconeogenesis
+P54115	Lipid & Cofactor Metabolism
+P54781	Lipid & Cofactor Metabolism
+P54838	Lipid & Cofactor Metabolism
+P54839	Amino Acid Biosynthesis
+P54857	Lipid & Cofactor Metabolism
+P54885	Amino Acid Biosynthesis
+P61829	Oxidative Phosphorylation
+P80210	Amino Acid Biosynthesis
+P80210	Nucleotide & Purine/Pyrimidine
+P81449	Oxidative Phosphorylation
+P81450	Oxidative Phosphorylation
+P81451	Oxidative Phosphorylation
+Q00055	Lipid & Cofactor Metabolism
+Q00711	Oxidative Phosphorylation
+Q00711	TCA Cycle & Glyoxylate
+Q00873	Lipid & Cofactor Metabolism
+Q00955	Lipid & Cofactor Metabolism
+Q01519	Oxidative Phosphorylation
+Q01574	Glycolysis / Gluconeogenesis
+Q01574	TCA Cycle & Glyoxylate
+Q01802	Amino Acid Biosynthesis
+Q01976	Lipid & Cofactor Metabolism
+Q01976	Nucleotide & Purine/Pyrimidine
+Q02196	Nucleotide & Purine/Pyrimidine
+Q02785	Substrate Transport & Boundary
+Q02896	Lipid & Cofactor Metabolism
+Q02979	Lipid & Cofactor Metabolism
+Q03144	Lipid & Cofactor Metabolism
+Q03148	Lipid & Cofactor Metabolism
+Q03161	Glycolysis / Gluconeogenesis
+Q03262	Glycolysis / Gluconeogenesis
+Q03262	Nucleotide & Purine/Pyrimidine
+Q03262	Pentose Phosphate Pathway
+Q03266	Lipid & Cofactor Metabolism
+Q03649	Lipid & Cofactor Metabolism
+Q03674	Lipid & Cofactor Metabolism
+Q03677	Amino Acid Biosynthesis
+Q03764	Lipid & Cofactor Metabolism
+Q03778	Lipid & Cofactor Metabolism
+Q03786	Pentose Phosphate Pathway
+Q03941	Lipid & Cofactor Metabolism
+Q04066	Amino Acid Biosynthesis
+Q04066	TCA Cycle & Glyoxylate
+Q04089	Amino Acid Biosynthesis
+Q04178	Nucleotide & Purine/Pyrimidine
+Q04179	Lipid & Cofactor Metabolism
+Q04179	Nucleotide & Purine/Pyrimidine
+Q04182	Substrate Transport & Boundary
+Q04396	Lipid & Cofactor Metabolism
+Q04409	Glycolysis / Gluconeogenesis
+Q04430	Lipid & Cofactor Metabolism
+Q04458	Amino Acid Biosynthesis
+Q04458	Glycolysis / Gluconeogenesis
+Q04458	Lipid & Cofactor Metabolism
+Q04487	Oxidative Phosphorylation
+Q04487	TCA Cycle & Glyoxylate
+Q04533	Amino Acid Biosynthesis
+Q04728	Amino Acid Biosynthesis
+Q04792	Amino Acid Biosynthesis
+Q04894	Glycolysis / Gluconeogenesis
+Q04894	Lipid & Cofactor Metabolism
+Q04958	Lipid & Cofactor Metabolism
+Q05521	Lipid & Cofactor Metabolism
+Q05533	Lipid & Cofactor Metabolism
+Q05567	Lipid & Cofactor Metabolism
+Q05788	Lipid & Cofactor Metabolism
+Q05788	Nucleotide & Purine/Pyrimidine
+Q05871	Lipid & Cofactor Metabolism
+Q05911	Amino Acid Biosynthesis
+Q05911	Nucleotide & Purine/Pyrimidine
+Q05979	Amino Acid Biosynthesis
+Q06005	Lipid & Cofactor Metabolism
+Q06147	Lipid & Cofactor Metabolism
+Q06178	Lipid & Cofactor Metabolism
+Q06204	Glycolysis / Gluconeogenesis
+Q06236	Oxidative Phosphorylation
+Q06236	TCA Cycle & Glyoxylate
+Q06405	Oxidative Phosphorylation
+Q06408	Amino Acid Biosynthesis
+Q06489	Amino Acid Biosynthesis
+Q06494	Lipid & Cofactor Metabolism
+Q06508	Lipid & Cofactor Metabolism
+Q06510	Lipid & Cofactor Metabolism
+Q06549	Nucleotide & Purine/Pyrimidine
+Q06667	Lipid & Cofactor Metabolism
+Q06685	Lipid & Cofactor Metabolism
+Q07471	Glycolysis / Gluconeogenesis
+Q07500	Oxidative Phosphorylation
+Q07540	Lipid & Cofactor Metabolism
+Q07560	Lipid & Cofactor Metabolism
+Q07729	Nucleotide & Purine/Pyrimidine
+Q07748	Lipid & Cofactor Metabolism
+Q07938	Amino Acid Biosynthesis
+Q08108	Lipid & Cofactor Metabolism
+Q08220	Amino Acid Biosynthesis
+Q08224	Lipid & Cofactor Metabolism
+Q08409	Substrate Transport & Boundary
+Q08548	Lipid & Cofactor Metabolism
+Q08645	Lipid & Cofactor Metabolism
+Q08650	Lipid & Cofactor Metabolism
+Q08686	Amino Acid Biosynthesis
+Q08911	TCA Cycle & Glyoxylate
+Q08959	Lipid & Cofactor Metabolism
+Q08975	Lipid & Cofactor Metabolism
+Q08985	Amino Acid Biosynthesis
+Q10740	Lipid & Cofactor Metabolism
+Q12008	Amino Acid Biosynthesis
+Q12008	Glycolysis / Gluconeogenesis
+Q12031	TCA Cycle & Glyoxylate
+Q12036	Lipid & Cofactor Metabolism
+Q12043	Lipid & Cofactor Metabolism
+Q12055	Nucleotide & Purine/Pyrimidine
+Q12074	Amino Acid Biosynthesis
+Q12084	Nucleotide & Purine/Pyrimidine
+Q12122	Amino Acid Biosynthesis
+Q12165	Oxidative Phosphorylation
+Q12166	Amino Acid Biosynthesis
+Q12178	Amino Acid Biosynthesis
+Q12178	Nucleotide & Purine/Pyrimidine
+Q12189	Amino Acid Biosynthesis
+Q12189	Pentose Phosphate Pathway
+Q12198	Amino Acid Biosynthesis
+Q12233	Oxidative Phosphorylation
+Q12246	Lipid & Cofactor Metabolism
+Q12265	Amino Acid Biosynthesis
+Q12265	Nucleotide & Purine/Pyrimidine
+Q12265	Pentose Phosphate Pathway
+Q12271	Lipid & Cofactor Metabolism
+Q12283	Lipid & Cofactor Metabolism
+Q12287	Oxidative Phosphorylation
+Q12326	Amino Acid Biosynthesis
+Q12326	Glycolysis / Gluconeogenesis
+Q12335	Lipid & Cofactor Metabolism
+Q12349	Oxidative Phosphorylation
+Q12362	Lipid & Cofactor Metabolism
+Q12382	Lipid & Cofactor Metabolism
+Q12452	Lipid & Cofactor Metabolism
+Q12455	Amino Acid Biosynthesis
+Q12494	Lipid & Cofactor Metabolism
+Q12525	Amino Acid Biosynthesis
+Q12676	Lipid & Cofactor Metabolism
+Q12680	Amino Acid Biosynthesis
+Q3E7B6	Oxidative Phosphorylation
+Q99190	Lipid & Cofactor Metabolism
+Q99210	Nucleotide & Purine/Pyrimidine
+Q99258	Lipid & Cofactor Metabolism
+Q99312	Lipid & Cofactor Metabolism
+Q99312	Nucleotide & Purine/Pyrimidine
+Q9ZZW7	Oxidative Phosphorylation
+Q9ZZX1	Oxidative Phosphorylation

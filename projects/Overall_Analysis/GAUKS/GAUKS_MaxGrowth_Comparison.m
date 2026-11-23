@@ -1,15 +1,17 @@
 % Compare_before_and_after_adding_GAUKS
 %% load models
-eciML1515_Location = fullfile(findECOMAProot, 'projects', 'eciML1515'); 
-eciML1515_models_Location = fullfile(eciML1515_Location, 'models'); 
-eciML1515_kcatRepo_Location = fullfile(eciML1515_Location, 'calibration');
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part1.mat'))
-load(fullfile(eciML1515_models_Location, 'eciML1515_models_part2.mat'))
-eciML1515_models = cell2struct([struct2cell(models_part1); struct2cell(models_part2)], ...
-    [fieldnames(models_part1); fieldnames(models_part2)], 1);
+eciML1515_kcatRepo_Location = fullfile(findECOMAProot, ...
+    'projects', 'eciML1515', 'calibration');
+modelDir = fullfile(findECOMAProot, 'projects', 'eciML1515', 'models');
+load(fullfile(modelDir, 'eciML1515_models_part1.mat'), 'models_part1');
+load(fullfile(modelDir, 'eciML1515_models_part2.mat'), 'models_part2');
+eciML1515_models = models_part1;
+for name = fieldnames(models_part2)'
+    eciML1515_models.(name{1}) = models_part2.(name{1});
+end
 
 ecYeast_Location = fullfile(findECOMAProot, 'projects', 'ecYeast'); 
-ecYeast_models_Location = fullfile(ecYeast_Location, 'models'); 
+ecYeast_models_Location = fullfile(ecYeast_Location, 'models');
 ecYeast_kcatRepo_Location = fullfile(ecYeast_Location, 'calibration');
 load(fullfile(ecYeast_models_Location, 'ecYeast_models.mat'))
 
@@ -117,40 +119,37 @@ for s = 1:numel(speciesNames)
                 g = anaerobicModel(g,orgNames{s},oxygenRxns{s});
             end
             % Maximize growth
-            sb = solveLP(b,'max');
-            sg = solveLP(g,'max');
+            sb = solveParsimoniousLP(b);
+            sg = solveParsimoniousLP(g);
             muB = NaN;
             muG = NaN;
             qB = NaN;
             qG = NaN;
             if ~isempty(sb.x) && sb.stat == 1
-                muB = sb.x(ibB);
+                muB = sb.f;
                 qB = max(0,-sb.x(jB));
             end
             if ~isempty(sg.x) && sg.stat == 1
-                muG = sg.x(ibG);
+                muG = sg.f;
                 qG = max(0,-sg.x(jG));
             end
             % Determine whether GAUKS was activated
-            searchTriggered = isfinite(muB) && ...
-                isfinite(targetMu) && ...
-                muB > targetMu + growthTol;
             if ~isfinite(umin) || umin < 0
                 status = "InvalidUmin";
             elseif umin >= uptakeCap-paramTol
-                status = "Inactive_Umin1000";
+                status = "Inactive";
             elseif ~isfinite(xi)
                 status = "InvalidXi";
             elseif xi <= paramTol
-                status = "Inactive_XiZero";
+                status = "Inactive";
             elseif ~isfinite(muB)
                 status = "BaseSolveFailed";
             elseif ~isfinite(targetMu) || targetMu <= 0
                 status = "InvalidGrowthReference";
             elseif ~isfinite(muG)
                 status = "GAUKSSolveFailed";
-            elseif ~searchTriggered
-                status = "Inactive_NoOverprediction";
+            elseif -sg.x(iExtended) <= paramTol
+                status = "Inactive";
             else
                 status = "Active";
             end
@@ -208,6 +207,30 @@ growthResults = cell2table(R,'VariableNames',{ ...
     'UptakeBefore','UptakeAfter','UptakeChange', ...
     'OmegaBefore','OmegaAfter','DeltaOmega','GAUKSStatus'});
 %% Export results
-outFile = fullfile(findECOMAProot,'projects', 'Overall_Analysis',...
-    'GAUKS_MaxGrowth_Comparison.xlsx');
+outDir = fullfile(findECOMAProot, 'projects', 'Overall_Analysis', ...
+    'GAUKS');
+outFile = fullfile(outDir, 'GAUKS_MaxGrowth_Comparison.xlsx');
 writetable(growthResults,outFile,'Sheet','MaxGrowth');
+fprintf('Saved maximum-growth comparison: %s\n', outFile);
+
+function sol = solveParsimoniousLP(model)
+    % RAVEN minFlux=1 splits reactions marked reversible. Uptake branches
+    % have negative bounds but can have rev=0, so derive flags from bounds.
+    model.rev = double(model.lb < 0);
+    solFBA = solveLP(model,0);
+    if isempty(solFBA.x) || solFBA.stat ~= 1
+        sol = solFBA;
+        return
+    end
+
+    idxObj = find(model.c ~= 0);
+    assert(isscalar(idxObj) && model.c(idxObj) == 1, ...
+        '99%% pFBA requires one objective reaction with coefficient 1.');
+    pModel = model;
+    pModel.lb(idxObj) = max(pModel.lb(idxObj), 0.99 * solFBA.f);
+    pModel.c(:) = 0;
+    sol = solveLP(pModel,1);
+    if ~isempty(sol.x) && sol.stat == 1
+        sol.f = sol.x(idxObj);
+    end
+end

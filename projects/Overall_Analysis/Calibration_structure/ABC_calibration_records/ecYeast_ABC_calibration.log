@@ -1,0 +1,141 @@
+[ecYeast] mSA_GAUKS -> ABC_S (FluxCal, JB, seed 42)
+[Init] Running initial baseline check...
+
+[Bayesian-ABC_S] Gen 1/150 [LHS-Init]
+  Best: 1.0348 | Worst: Inf | Gap: Inf
+  [Gen 1] LHS: Global Search (+/- 2.5 range, 1024 samples)...
+  [Result] Time: 2612.4s | Best: 0.9189 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 2/150 [LHS-Init]
+  Best: 0.9189 | Worst: 4.9016 | Gap: 3.9828
+  [Gen 2] LHS: Regional Search (+/- 2 range, 1024 samples)...
+  [Result] Time: 2340.4s | Best: 0.7930 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 3/150 [LHS-Init]
+  Best: 0.7930 | Worst: 2.4022 | Gap: 1.6092
+  [Gen 3] LHS: Local Search (+/- 1.5 range, 1024 samples)...
+  [Result] Time: 2098.9s | Best: 0.7018 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 4/150 [Normal-EDA]
+  Best: 0.7018 | Worst: 1.0673 | Gap: 0.3656
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 510.6s | Best: 0.5838 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 5/150 [Normal-EDA]
+  Best: 0.5838 | Worst: 0.9437 | Gap: 0.3600
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 527.4s | Best: 0.5242 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 6/150 [Normal-EDA]
+  Best: 0.5242 | Worst: 0.8352 | Gap: 0.3110
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 519.7s | Best: 0.4535 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 7/150 [Normal-EDA]
+  Best: 0.4535 | Worst: 0.7480 | Gap: 0.2945
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 497.4s | Best: 0.4535 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 8/150 [Normal-EDA]
+  Best: 0.4535 | Worst: 0.6761 | Gap: 0.2226
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 527.6s | Best: 0.4535 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 9/150 [Normal-EDA]
+  Best: 0.4535 | Worst: 0.6004 | Gap: 0.1470
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 526.4s | Best: 0.4488 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 10/150 [Normal-EDA]
+  Best: 0.4488 | Worst: 0.5439 | Gap: 0.0951
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 512.1s | Best: 0.4411 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 11/150 [Normal-EDA]
+  Best: 0.4411 | Worst: 0.5111 | Gap: 0.0700
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 512.0s | Best: 0.4245 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 12/150 [Normal-EDA]
+  Best: 0.4245 | Worst: 0.4871 | Gap: 0.0626
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 522.6s | Best: 0.4135 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 13/150 [Normal-EDA]
+  Best: 0.4135 | Worst: 0.4715 | Gap: 0.0581
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 505.0s | Best: 0.4118 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 14/150 [Normal-EDA]
+  Best: 0.4118 | Worst: 0.4609 | Gap: 0.0491
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 491.9s | Best: 0.4107 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 15/150 [Normal-EDA]
+  Best: 0.4107 | Worst: 0.4525 | Gap: 0.0418
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 507.5s | Best: 0.4107 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 16/150 [Normal-EDA]
+  Best: 0.4107 | Worst: 0.4451 | Gap: 0.0344
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 538.7s | Best: 0.4084 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 17/150 [Normal-EDA]
+  Best: 0.4084 | Worst: 0.4400 | Gap: 0.0316
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 514.5s | Best: 0.4084 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 18/150 [Normal-EDA]
+  Best: 0.4084 | Worst: 0.4355 | Gap: 0.0271
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 533.4s | Best: 0.4042 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 19/150 [Normal-EDA]
+  Best: 0.4042 | Worst: 0.4298 | Gap: 0.0256
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 515.9s | Best: 0.4042 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 20/150 [Normal-EDA]
+  Best: 0.4042 | Worst: 0.4277 | Gap: 0.0235
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 503.5s | Best: 0.4042 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 21/150 [Normal-EDA]
+  Best: 0.4042 | Worst: 0.4255 | Gap: 0.0213
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 537.2s | Best: 0.4042 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 22/150 [Normal-EDA]
+  Best: 0.4042 | Worst: 0.4244 | Gap: 0.0202
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 523.8s | Best: 0.4042 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 23/150 [Normal-EDA]
+  Best: 0.4042 | Worst: 0.4220 | Gap: 0.0177
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 516.2s | Best: 0.4042 | Change: 0.00e+00
+  [Switch] Stagnation detected (Best & Worst stuck). Switching to Stage 2 (PCA)...
+
+[Bayesian-ABC_S] Gen 24/150 [PCA-Corr]
+  Best: 0.4042 | Worst: 0.4204 | Gap: 0.0162
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 526.8s | Best: 0.4027 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 25/150 [PCA-Corr]
+  Best: 0.4027 | Worst: 0.4138 | Gap: 0.0110
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 478.0s | Best: 0.4020 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 26/150 [PCA-Corr]
+  Best: 0.4020 | Worst: 0.4123 | Gap: 0.0103
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 481.1s | Best: 0.4020 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 27/150 [PCA-Corr]
+  Best: 0.4020 | Worst: 0.4108 | Gap: 0.0089
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 472.6s | Best: 0.4020 | Change: 0.00e+00
+
+  [Termination] Final convergence in PCA stage. No improvement for 5 generations.
+Saved D:\project\ECOMAP\projects\Overall_Analysis\Calibration_structure\ecYeast_mSA_GAUKS_ABC_S.mat

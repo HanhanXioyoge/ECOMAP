@@ -76,7 +76,7 @@ function [rmse_final, exp_out, sim_out] = evaluateKcatRMSE(ecModel, growthdata, 
 end
 
 
-function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain, objective, c_source, rxn2block, org_name)
+function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain, objective, c_source, rxn2block, org_name, rmseMode)
 % RMSECAL: Calculates Net Carbon Flux RMSE with Circuit Breaker logic.
 %   Carbon sources are already closed by the caller (evaluateKcatRMSE)
 
@@ -154,14 +154,21 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
 
         if ~isempty(sol.x) && sol.stat == 1
             valid_mask = ~isnan(exp_all(i, :));
-            c_factors = ecModel.excarbon(idx_complete);
-            c_factors(c_factors == 0) = 1;
+            if strcmp(rmseMode, 'carbon')
+                c_factors = ecModel.excarbon(idx_complete);
+                c_factors(c_factors == 0) = 1;
+            else
+                c_factors = ones(size(idx_complete));
+            end
 
             exp_c_flux = exp_all(i, valid_mask) .* c_factors(valid_mask);
             sim_c_flux = sol.x(idx_complete(valid_mask))' .* c_factors(valid_mask);
 
             rxnblockidx = ismember(model_tmp.rxns, setdiff(rxn2block, model_tmp.rxns(idx_complete(2))));
-            sim_block_c = sol.x(rxnblockidx)' .* ecModel.excarbon(rxnblockidx);
+            sim_block_c = sol.x(rxnblockidx)';
+            if strcmp(rmseMode, 'carbon')
+                sim_block_c = sim_block_c .* ecModel.excarbon(rxnblockidx);
+            end
 
             rmse_vec(i) = sqrt(mean(([exp_c_flux, 0] - [sim_c_flux, sum(sim_block_c)]).^2));
             simulated_out(i, :) = sol.x(idx_complete)';

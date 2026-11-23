@@ -61,41 +61,29 @@ end
 
 % Update kcat values in the stoichiometric matrix depending on the model type
 if strcmp(model.enzymeConstraints.ecModeltype, 'integrated')
-    % For 'integrated' model: Update reaction constraints considering enzyme subunits
-    newKcats = zeros(numel(updateRxns) * 10, 5);  % Pre-allocate for kcat data
-    updateRxns = find(updateRxns);  % Find reactions to update
-    kcatFirst = 0;
-    
-    for i = 1:numel(updateRxns)
-        j = updateRxns(i);
-        if model.enzymeConstraints.kcat(j) ~= 0
-            enzymes = find(model.enzymeConstraints.rxnEnzMat(j, :));  % Get enzyme indices for reaction
-            kcatLast = kcatFirst + numel(enzymes);
-            kcatFirst = kcatFirst + 1;
-            newKcats(kcatFirst:kcatLast, 1) = j;
-            newKcats(kcatFirst:kcatLast, 2) = enzymes;
-            newKcats(kcatFirst:kcatLast, 3) = model.enzymeConstraints.rxnEnzMat(j, enzymes);
-            newKcats(kcatFirst:kcatLast, 4) = model.enzymeConstraints.kcat(j);
-            newKcats(kcatFirst:kcatLast, 5) = model.enzymeConstraints.mw(enzymes);
-            kcatFirst = kcatLast;
-        end
-    end
-    
-    if exist('kcatLast', 'var')
-        newKcats(kcatLast + 1:end, :) = [];  % Remove empty rows
-
-        sel = newKcats(:, 4) > 0;  % Only apply non-zero kcat values
-        newKcats(sel, 4) = newKcats(sel, 4) * 3600;  % Convert kcat from per second to per hour
-        newKcats(sel, 4) = newKcats(sel, 5) ./ newKcats(sel, 4);  % Calculate MW/kcat ratio
-        newKcats(sel, 4) = newKcats(sel, 3) .* newKcats(sel, 4);  % Multiply by subunit copies
-        newKcats(~sel, 4) = 0;  % Set zero for invalid kcat values
-
-        % Update the stoichiometric matrix with enzyme usage
-        [~, newKcats(:, 1)] = ismember(model.enzymeConstraints.rxns(newKcats(:, 1)), model.rxns);
-        [~, newKcats(:, 2)] = ismember(strcat('prot_', model.enzymeConstraints.enzymes(newKcats(:, 2))), model.mets);
-        linearIndices = sub2ind(size(model.S), newKcats(:, 2), newKcats(:, 1));
-        model.S(linearIndices) = -newKcats(:, 4);  % Update the stoichiometric matrix with the calculated kcat values
-    end
+    % Traverse the sparse matrix in reaction order, matching the order of
+    % assignments when several enzyme constraints map to the same entry.
+    ec = model.enzymeConstraints;
+    [enzyme, reaction, copies] = find(ec.rxnEnzMat.');
+    enzyme = enzyme(:);
+    reaction = reaction(:);
+    copies = copies(:);
+    updateRxns = updateRxns(:);
+    allKcat = ec.kcat(:);
+    allMw = ec.mw(:);
+    selected = updateRxns(reaction) & allKcat(reaction) ~= 0;
+    reaction = reaction(selected);
+    enzyme = enzyme(selected);
+    copies = copies(selected);
+    kcat = allKcat(reaction);
+    mw = allMw(enzyme);
+    cost = zeros(size(copies));
+    positive = kcat > 0;
+    cost(positive) = copies(positive) .* (mw(positive) ./ (kcat(positive) * 3600));
+    [~, reactionCol] = ismember(ec.rxns(reaction), model.rxns);
+    [~, proteinRow] = ismember(strcat('prot_', ec.enzymes(enzyme)), model.mets);
+    linearIndices = sub2ind(size(model.S), proteinRow, reactionCol);
+    model.S(linearIndices) = -cost;
 
 elseif strcmp(model.enzymeConstraints.ecModeltype, 'isozyme')
     % For 'isozyme' model: Update enzyme usage based on MW/kcat values for the enzyme(s) involved in the reaction

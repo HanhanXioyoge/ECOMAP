@@ -31,6 +31,11 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
     basePath = parameters.calibrationDir;
     basePath = fullfile(basePath, 'data');
     analysisPath = parameters.calibrationDir;
+    if isfield(parameters, 'bayesianStateDir')
+        analysisPath = parameters.bayesianStateDir;
+    end
+    synchronizeSluiceUptake = isfield(parameters, 'synchronizeSluiceUptake') && ...
+        parameters.synchronizeSluiceUptake;
     org_name = parameters.org_name;
     
     % Recalculate after model transformations; a pre-existing excarbon field
@@ -110,6 +115,8 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
         fprintf('[Bayesian] State file found. Resuming...\n');
         vars = load(stateFile);
         if isfield(vars, 'currentStage'), currentStage = vars.currentStage; end
+        if isfield(vars, 'rngState'), rng(vars.rngState); end
+        if isfield(vars, 'lastWorstRMSE'), lastWorstRMSE = vars.lastWorstRMSE; end
         load(stateFile, 'rmseHistory', 'kcatHistory', 'theta_100', 'kcat_100', 'sampledGeneration', 'initialKcats', 'lastBestRMSE', 'noImproveCount');
         
         % Ensure correct dimensions
@@ -131,7 +138,7 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
         [BestRMSE, ~, ~] = abc_max(ecModel, kcats, ...
                 growthData, unconsData, C13Fluxdata, ...
                 1, 1, 1, bioRxn, cSource, [], ...
-                org_name, C13ReactionMap, rmseMode, aggregationMode);
+                org_name, C13ReactionMap, rmseMode, aggregationMode, synchronizeSluiceUptake);
         WorstRMSE = inf;
         kcat_100 = kcats;
         theta_100 = BestRMSE;
@@ -139,7 +146,8 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
     
     % 3. Main Optimization Loop
     % -------------------------------------------------------------------------
-    while sampledGeneration <= maxIterations && BestRMSE > rejectNum
+    while sampledGeneration <= maxIterations && BestRMSE > rejectNum && ...
+            ~(currentStage == 2 && noImproveCount >= 3)
         tic; 
         
         % Calculate Gap
@@ -268,7 +276,7 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
                     kcatBatches{j}, growthData, unconsData, ...
                     C13Fluxdata, 1, size(kcatBatches{j},2), ...
                     1, bioRxn, cSource, [], ...
-                    org_name, C13ReactionMap, rmseMode, aggregationMode);
+                    org_name, C13ReactionMap, rmseMode, aggregationMode, synchronizeSluiceUptake);
             end
         end
         
@@ -303,7 +311,13 @@ function [ecModel, finalKcats, initialKcats, rmseHistory, kcatHistory] = bayesia
         kcatHistory = [kcatHistory, kcats(:)];
         
         if saveCurrentState
-            save(stateFile, 'rmseHistory', 'kcatHistory', 'theta_100', 'kcat_100', 'sampledGeneration', 'initialKcats', 'lastBestRMSE', 'noImproveCount', 'currentStage');
+            rngState = rng;
+            tempState = [tempname(analysisPath) '.mat'];
+            save(tempState, 'rmseHistory', 'kcatHistory', 'theta_100', 'kcat_100', ...
+                'sampledGeneration', 'initialKcats', 'lastBestRMSE', 'lastWorstRMSE', ...
+                'noImproveCount', 'currentStage', 'rngState');
+            [ok, msg] = movefile(tempState, stateFile, 'f');
+            assert(ok, 'Could not save Bayesian state: %s', msg);
         end
         
         genTime = toc;

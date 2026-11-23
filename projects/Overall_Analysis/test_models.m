@@ -1,10 +1,16 @@
 %% Physiological uptake diagnosis of the unmodified base ecGEMs
 % Run setup from the repository root first. No GAUKS or calibration is run.
 %% Load models (same three-species configuration as the comparison scripts)
-eciML1515_Location = fullfile(findECOMAProot,'projects','eciML1515');
+
+modelDir = fullfile(findECOMAProot, 'projects', 'eciML1515', 'models');
+load(fullfile(modelDir, 'eciML1515_models_part1.mat'), 'models_part1');
+load(fullfile(modelDir, 'eciML1515_models_part2.mat'), 'models_part2');
+eciML1515_models = models_part1;
+for name = fieldnames(models_part2)'
+    eciML1515_models.(name{1}) = models_part2.(name{1});
+end
 ecYeast_Location = fullfile(findECOMAProot,'projects','ecYeast');
 eciCW773_Location = fullfile(findECOMAProot,'projects','eciCW773');
-load(fullfile(eciML1515_Location,'models','eciML1515_models.mat'))
 load(fullfile(ecYeast_Location,'models','ecYeast_models.mat'))
 load(fullfile(eciCW773_Location,'models','eciCW773_models.mat'))
 

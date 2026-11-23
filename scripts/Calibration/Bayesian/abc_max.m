@@ -1,5 +1,5 @@
-function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, growthdata, UnconstrainedGrowth, C13Fluxdata, proc, ...
-    sample_generation, j, bioRxn, c_source, rxn2block, org_name, C13ReactionMap, rmseMode, aggregationMode)
+function [rmse_final, exp_out, sim_out, diagnostics] = abc_max(ecModel, kcat_random_all, growthdata, UnconstrainedGrowth, C13Fluxdata, proc, ...
+    sample_generation, j, bioRxn, c_source, rxn2block, org_name, C13ReactionMap, rmseMode, aggregationMode, synchronizeSluiceUptake)
 
     if nargin < 14 || isempty(rmseMode)
         rmseMode = 'flux';
@@ -9,11 +9,19 @@ function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, grow
         aggregationMode = 'conditionWeighted';
     end
     aggregationMode = validatestring(aggregationMode, {'conditionWeighted', 'datasetEqual'});
+    sluice = [];
+    if nargin >= 16 && synchronizeSluiceUptake
+        sluice = findSluiceGates(ecModel);
+    end
     nstep = sample_generation / proc;
     rmse_final = zeros(1, nstep);
+    auditAllConditions = nargout >= 4 && nstep == 1;
     kcat_sample = kcat_random_all(:, (j-1)*nstep+1 : j*nstep);
     
     exp_out = []; sim_out = []; 
+    diagnostics = struct('nSFeasible', NaN, 'nMFeasible', NaN, ...
+        'nFValid', 0, 'nFPenalty999', 0, 'sPenalty999', false, ...
+        'mPenalty999', false);
     for k = 1:nstep
         current_kcats = kcat_sample(:, k);
         ecModel.enzymeConstraints.kcat = current_kcats;
@@ -22,13 +30,15 @@ function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, grow
         % --- Scenario 1: Constrained Experiments ---
         rmse_1 = NaN; exp_1 = []; sim_1 = [];
         if ~isempty(growthdata)
-            [rmse_1, exp_1, sim_1] = rmsecal(model_k, growthdata, true, bioRxn, c_source, rxn2block, org_name, rmseMode);
+            [rmse_1, exp_1, sim_1, nSFeasible] = rmsecal(model_k, growthdata, true, bioRxn, c_source, rxn2block, org_name, rmseMode, auditAllConditions, sluice);
+            if nstep == 1, diagnostics.nSFeasible = nSFeasible; end
         end
         
         % --- Scenario 2: Unconstrained Experiments ---
         rmse_2 = NaN; exp_2 = []; sim_2 = [];
         if ~isempty(UnconstrainedGrowth)
-            [rmse_2, exp_2, sim_2] = rmsecal(model_k, UnconstrainedGrowth, false, bioRxn, c_source, rxn2block, org_name, rmseMode);
+            [rmse_2, exp_2, sim_2, nMFeasible] = rmsecal(model_k, UnconstrainedGrowth, false, bioRxn, c_source, rxn2block, org_name, rmseMode, auditAllConditions, sluice);
+            if nstep == 1, diagnostics.nMFeasible = nMFeasible; end
         end
 
         % --- Scenario 3: 13C Flux Data ---
@@ -47,6 +57,10 @@ function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, grow
                 % Average RMSE across all conditions (ignore NaN)
                 rmse_3 = mean(rmse_conditions(~isnan(rmse_conditions)));
                 n3 = sum(~isnan(rmse_conditions));  % Count valid conditions
+                if nstep == 1
+                    diagnostics.nFValid = n3;
+                    diagnostics.nFPenalty999 = sum(rmse_conditions == 999);
+                end
             catch ME
                 warning('13C RMSE calculation failed: %s', ME.message);
                 rmse_3 = NaN;
@@ -81,6 +95,10 @@ function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, grow
             rmse_values = [rmse_values, rmse_3];
             weights = [weights, n3];
         end
+        if nstep == 1
+            diagnostics.sPenalty999 = rmse_1 == 999;
+            diagnostics.mPenalty999 = rmse_2 == 999;
+        end
 
         if isempty(rmse_values)
             rmse_final(1, k) = NaN;
@@ -98,7 +116,7 @@ function [rmse_final, exp_out, sim_out] = abc_max(ecModel, kcat_random_all, grow
     end
 end
 
-function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain, objective, c_source, rxn2block, org_name, rmseMode)
+function [rmse, exp_complete, simulated_out, nFeasible] = rmsecal(ecModel, data, constrain, objective, c_source, rxn2block, org_name, rmseMode, auditAllConditions, sluice)
     % RMSECAL: Calculates Net Carbon Flux RMSE with Circuit Breaker logic.
 
     num_exps = height(data);
@@ -116,6 +134,8 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
     
     % --- CRITICAL: Initialize fail flag ---
     any_failed = false; 
+    nFeasible = 0;
+    if nargin < 9, auditAllConditions = false; end
 
     for i = 1:num_exps
         model_tmp = ecModel;
@@ -154,6 +174,16 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
             model_tmp.lb(idx_nutrients(2)) = -1000;
         end
 
+        if ~isempty(sluice)
+            % The standard exchange controls net uptake. Close alternate
+            % gates and their extended branches, leaving basal bounds and
+            % the protein cost of each branch intact.
+            inactive = sluice.gate ~= sub_idx;
+            model_tmp.lb(sluice.gate(inactive)) = 0;
+            model_tmp.lb(sluice.extended(inactive)) = 0;
+            model_tmp.lb(sluice.extended(~inactive)) = sluice.openLB(~inactive);
+        end
+
         if ~constrain
             %% MODE 1: UNCONSTRAINED (Predict Max Growth)
             model_tmp.lb(strcmp(model_tmp.rxns, c_source)) = 0;
@@ -183,6 +213,7 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
         
         % --- 4. CIRCUIT BREAKER & RMSE CALCULATION ---
         if ~isempty(sol.x) && sol.stat == 1
+            nFeasible = nFeasible + 1;
             valid_mask = ~isnan(exp_all(i, :));
             % ----------------------------------------------------------
             % Select RMSE calculation mode
@@ -227,7 +258,7 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
         else
             % INFEASIBLE: Set flag and break the experiment loop immediately
             any_failed = true;
-            break; 
+            if ~auditAllConditions, break; end
         end
     end
     
@@ -239,6 +270,23 @@ function [rmse, exp_complete, simulated_out] = rmsecal(ecModel, data, constrain,
         rmse = mean(rmse_vec);
     end
     exp_complete = exp_all;
+end
+
+function sluice = findSluiceGates(model)
+    rxns = string(model.rxns);
+    extended = find(endsWith(rxns, '_extended'));
+    stem = extractBefore(rxns(extended), strlength(rxns(extended)) - strlength('_extended') + 1);
+    [hasGate, gate] = ismember(stem, rxns);
+    reversed = ~hasGate & endsWith(stem, '_REV');
+    [hasGate(reversed), gate(reversed)] = ismember(erase(stem(reversed), '_REV'), rxns);
+    assert(all(hasGate & ismember(stem + "_basal", rxns)), ...
+        'Each GAUKS extended branch must have a standard gate and a basal branch.');
+    assert(~any(ismember(rxns(extended), model.enzymeConstraints.rxns) | ...
+        ismember(stem + "_basal", model.enzymeConstraints.rxns) | ...
+        ismember(rxns(gate), model.enzymeConstraints.rxns)), ...
+        'GAUKS exchange reactions must be outside the sampled enzyme constraints.');
+    sluice = struct('gate', gate, 'extended', extended, 'openLB', model.lb(extended));
+    sluice.openLB(sluice.openLB == 0) = -1000;
 end
 
 function y = ternary(cond, a, b), if cond, y = a; else, y = b; end, end

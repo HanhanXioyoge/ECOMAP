@@ -1,0 +1,113 @@
+[eciML1515] mSA_GAUKS -> ABC_S (FluxCal, JB, seed 42)
+[Init] Running initial baseline check...
+
+[Bayesian-ABC_S] Gen 1/150 [LHS-Init]
+  Best: 0.7565 | Worst: Inf | Gap: Inf
+  [Gen 1] LHS: Global Search (+/- 2.5 range, 1024 samples)...
+正在使用 'Processes' 配置文件启动并行池(parpool)...
+已连接到具有 8 个工作进程的并行池。
+  [Result] Time: 1697.8s | Best: 0.4890 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 2/150 [LHS-Init]
+  Best: 0.4890 | Worst: 1.6673 | Gap: 1.1782
+  [Gen 2] LHS: Regional Search (+/- 2 range, 1024 samples)...
+  [Result] Time: 1909.1s | Best: 0.4010 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 3/150 [LHS-Init]
+  Best: 0.4010 | Worst: 0.9579 | Gap: 0.5568
+  [Gen 3] LHS: Local Search (+/- 1.5 range, 1024 samples)...
+  [Result] Time: 1319.6s | Best: 0.3087 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 4/150 [Normal-EDA]
+  Best: 0.3087 | Worst: 0.5061 | Gap: 0.1974
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 315.9s | Best: 0.3087 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 5/150 [Normal-EDA]
+  Best: 0.3087 | Worst: 0.4705 | Gap: 0.1618
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 475.8s | Best: 0.3047 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 6/150 [Normal-EDA]
+  Best: 0.3047 | Worst: 0.4322 | Gap: 0.1275
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 374.2s | Best: 0.3047 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 7/150 [Normal-EDA]
+  Best: 0.3047 | Worst: 0.4139 | Gap: 0.1093
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 249.1s | Best: 0.3047 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 8/150 [Normal-EDA]
+  Best: 0.3047 | Worst: 0.4010 | Gap: 0.0964
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 241.0s | Best: 0.3047 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 9/150 [Normal-EDA]
+  Best: 0.3047 | Worst: 0.3897 | Gap: 0.0851
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 238.4s | Best: 0.3047 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 10/150 [Normal-EDA]
+  Best: 0.3047 | Worst: 0.3812 | Gap: 0.0765
+  [Stage 1] EDA: Normal Sampling based on Elite Population (N=240)...
+  [Result] Time: 243.2s | Best: 0.3047 | Change: 0.00e+00
+  [Switch] Stagnation detected (Best & Worst stuck). Switching to Stage 2 (PCA)...
+
+[Bayesian-ABC_S] Gen 11/150 [PCA-Corr]
+  Best: 0.3047 | Worst: 0.3734 | Gap: 0.0687
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 250.0s | Best: 0.2905 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 12/150 [PCA-Corr]
+  Best: 0.2905 | Worst: 0.3677 | Gap: 0.0772
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 236.4s | Best: 0.2905 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 13/150 [PCA-Corr]
+  Best: 0.2905 | Worst: 0.3617 | Gap: 0.0712
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 236.7s | Best: 0.2905 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 14/150 [PCA-Corr]
+  Best: 0.2905 | Worst: 0.3571 | Gap: 0.0666
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 235.8s | Best: 0.2833 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 15/150 [PCA-Corr]
+  Best: 0.2833 | Worst: 0.3550 | Gap: 0.0717
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 238.3s | Best: 0.2833 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 16/150 [PCA-Corr]
+  Best: 0.2833 | Worst: 0.3507 | Gap: 0.0674
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 240.1s | Best: 0.2816 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 17/150 [PCA-Corr]
+  Best: 0.2816 | Worst: 0.3481 | Gap: 0.0665
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 246.6s | Best: 0.2711 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 18/150 [PCA-Corr]
+  Best: 0.2711 | Worst: 0.3461 | Gap: 0.0750
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 240.8s | Best: 0.2665 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 19/150 [PCA-Corr]
+  Best: 0.2665 | Worst: 0.3439 | Gap: 0.0774
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 242.2s | Best: 0.2665 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 20/150 [PCA-Corr]
+  Best: 0.2665 | Worst: 0.3406 | Gap: 0.0741
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 243.2s | Best: 0.2665 | Change: 0.00e+00
+
+[Bayesian-ABC_S] Gen 21/150 [PCA-Corr]
+  Best: 0.2665 | Worst: 0.3367 | Gap: 0.0702
+  [Stage 2] PCA: Searching for metabolic correlations...
+  [Result] Time: 241.2s | Best: 0.2665 | Change: 0.00e+00
+
+  [Termination] Final convergence in PCA stage. No improvement for 5 generations.
+Saved D:\project\ECOMAP\projects\Overall_Analysis\Calibration_structure\eciML1515_mSA_GAUKS_ABC_S.mat
