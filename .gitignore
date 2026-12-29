@@ -5,7 +5,7 @@ __pycache__/
 .pytest_cache/
 .vite/
 node_modules/
-scripts/GUI/
+scripts/GUI/Core/ReconstructionApp.m.new
 scripts/web/server/.venv/
 scripts/web/server/.ecomap-python
 scripts/web/server/.uploads/

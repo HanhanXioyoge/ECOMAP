@@ -48,7 +48,7 @@ model = models{1};
 allRxnIdx = 1:CDIM;
 NDELTA    = numel(enzRxnIdx);
 
-% 生化反应 = 所有反应 - （有 Δ 的反应）-（你选择剔除的池反应）
+% Exclude reactions with a delta term and the selected pool reactions from the biochemical set.
 bioRxnIdx    = setdiff(allRxnIdx, enzRxnIdx);
 only_bioRxnIdx = setdiff(bioRxnIdx,poolRxnIdx);
 nBiochemRxns = numel(bioRxnIdx);

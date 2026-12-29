@@ -7,7 +7,7 @@ from matplotlib.lines import Line2D
 from matplotlib.colors import to_rgba, to_rgb
 
 # ==============================================================================
-# 1. 路径配置
+# 1. Paths
 # ==============================================================================
 CSV_FILE = 'all_model_rmse_flux.csv'
 OUT_DIR = './figures_fig4'
@@ -16,7 +16,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 df = pd.read_csv(CSV_FILE)
 df = df[df['Status'] == 'OK'].copy()
 
-# 统一采用 flux_JB (E. coli) / flux (S. cerevisiae, C. glutamicum) 标准非加权主线
+# Use unweighted flux_JB for E. coli and flux for S. cerevisiae and C. glutamicum
 ecoli_models = [
     ('mSA_ABC_SMF_flux_JB_GAUKS', 'mSA_ABC_SMF_GAUKS'),
     ('mSA_ABC_SMF_flux_JB',       'mSA_ABC_SMF'),
@@ -56,7 +56,7 @@ cglut_models = [
 ]
 
 # ==============================================================================
-# 2. Science 顶刊配色与样式
+# 2. Figure colors and typography
 # ==============================================================================
 plt.rcParams.update({
     'font.family': 'sans-serif',
@@ -73,7 +73,7 @@ plt.rcParams.update({
     'ytick.major.size': 2.8,
     'axes.spines.top': False,
     'axes.spines.right': False,
-    'svg.fonttype': 'none',      # 保持矢量文本可编辑
+    'svg.fonttype': 'none',      # Keep vector text editable
     'figure.dpi': 300,
     'savefig.dpi': 600,
     'savefig.bbox': 'tight',
@@ -81,15 +81,15 @@ plt.rcParams.update({
 })
 
 def blend_with_white(hex_col, alpha=0.22):
-    """将颜色与白色按指定比例混合，返回不透明 RGB，避免底层虚线透出。"""
+    """Blend with white to produce opaque RGB colors that hide the dashed lines underneath."""
     r, g, b = to_rgb(hex_col)
     return (alpha * r + (1 - alpha), alpha * g + (1 - alpha), alpha * b + (1 - alpha))
 
 MOD_SPECS = [
-    ('S_Growth_RMSE',   'Growth',    '#82ADD0', 'o', '{:.3f}'),  # 柔和蓝
-    ('S_Exchange_RMSE', 'Exchange',  '#FCD28C', 's', '{:.2f}'),  # 暖鹅黄
-    ('M_RMSE',          'Max μ',     '#EB6368', '^', '{:.3f}'),  # 珊瑚红
-    ('C13_RMSE',        r'$^{13}$C', '#D6D6D6', 'D', '{:.2f}'),  # 浅灰
+    ('S_Growth_RMSE',   'Growth',    '#82ADD0', 'o', '{:.3f}'),  # Light blue
+    ('S_Exchange_RMSE', 'Exchange',  '#FCD28C', 's', '{:.2f}'),  # Warm yellow
+    ('M_RMSE',          'Max μ',     '#EB6368', '^', '{:.3f}'),  # Coral
+    ('C13_RMSE',        r'$^{13}$C', '#D6D6D6', 'D', '{:.2f}'),  # Light gray
 ]
 
 COL_INK     = '#1F2937'
@@ -98,8 +98,8 @@ COL_GOLD_BG = '#FFFBEB'
 COL_BASE_BG = '#F8FAFC'
 COL_DIV     = '#E2E8F0'
 COL_SEP     = '#94A3B8'
-COL_LINE_TR = '#94A3B8'  # 加深后的 Train 连接虚线
-COL_LINE_TE = '#64748B'  # 加深后的 Test 连接实线
+COL_LINE_TR = '#94A3B8'  # Dashed lines for training observations
+COL_LINE_TE = '#64748B'  # Solid lines for test observations
 
 species_blocks = [
     ('a', 'eciML1515', r'$\it{E.\ coli}$ (eciML1515)',      ecoli_models, 7),
@@ -108,7 +108,7 @@ species_blocks = [
 ]
 
 # ==============================================================================
-# 3. 绘图主循环
+# 3. Plot each species
 # ==============================================================================
 fig = plt.figure(figsize=(12.2, 13.6))
 outer_gs = fig.add_gridspec(3, 1, height_ratios=[11, 11, 7.2], hspace=0.20)
@@ -121,8 +121,8 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
     n_m = len(mlist)
     pitch = 2.8
     y_centers = np.array([pitch * (n_m - 1 - i) for i in range(n_m)])
-    y_tr_arr  = y_centers + 0.66   # 上行：Train
-    y_te_arr  = y_centers - 0.66   # 下行：Test
+    y_tr_arr  = y_centers + 0.66   # Upper row for training data
+    y_te_arr  = y_centers - 0.66   # Lower row for test data
 
     sub_sp = df[df['Species'] == sp]
     tr_df = sub_sp[sub_sp['Split'] == 'Train'].set_index('ModelName')
@@ -137,7 +137,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
             if m_raw in te_df.index:
                 raw_te[r_idx, c_idx] = te_df.loc[m_raw, m_key]
 
-    # 按物种、按模态联合对 Train/Test 做 log10 后 0-1 缩放
+    # Log-transform and scale train and test values together within each species and metric
     norm_tr = np.full_like(raw_tr, np.nan)
     norm_te = np.full_like(raw_te, np.nan)
     for c_idx in range(4):
@@ -155,7 +155,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
     y_min = -pitch * 0.55
     y_max = (n_m - 1) * pitch + pitch * 0.55
 
-    # --- 左侧：双行 log10 归一化哑铃点图 ---
+    # Left panel. Paired rows on a normalized log10 scale
     ax_left.axhspan(y_centers[0] - pitch * 0.48, y_centers[0] + pitch * 0.48,
                     color=COL_GOLD_BG, zorder=0)
     if n_ecomap < n_m:
@@ -169,7 +169,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
     for r_idx in range(n_m):
         y_tr, y_te = y_tr_arr[r_idx], y_te_arr[r_idx]
 
-        # Train 行（上行：不透明浅填充 + 彩色粗描边 + 虚线位于底层）
+        # Training points with opaque light fills and thick outlines above dashed lines
         v_tr = norm_tr[r_idx, :]
         ok_tr = v_tr[np.isfinite(v_tr)]
         if len(ok_tr) >= 2:
@@ -181,7 +181,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
                                 facecolor=blend_with_white(col_hex, alpha=0.22),
                                 edgecolor=col_hex, linewidth=1.35, zorder=4)
 
-        # Test 行（下行：大号高饱和实心 + 白色细描边 + 实线位于底层）
+        # Solid test points with thin white outlines above solid lines
         v_te = norm_te[r_idx, :]
         ok_te = v_te[np.isfinite(v_te)]
         if len(ok_te) >= 2:
@@ -215,7 +215,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
     if b_idx == 2:
         ax_left.set_xlabel(r'Log-scaled normalized RMSE ($\log_{10}$ 0–1 per modality)', labelpad=6)
 
-    # --- 右侧：Nature Biotechnology / scIB 风格内嵌圆角微型进度条表格 ---
+    # Right panel. Table with rounded data bars
     ax_right.set_xlim(0, 4.0)
     ax_right.set_ylim(y_min, y_max)
     ax_right.spines['left'].set_visible(False)
@@ -241,7 +241,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
     for r_idx in range(n_m):
         y_tr, y_te = y_tr_arr[r_idx], y_te_arr[r_idx]
         for c_idx, (_, _, col_hex, _, fmt_str) in enumerate(MOD_SPECS):
-            # Train 微型条 + 原始值
+            # Training bars and raw values
             rv_tr, nv_tr = raw_tr[r_idx, c_idx], norm_tr[r_idx, c_idx]
             if np.isfinite(rv_tr):
                 ax_right.add_patch(FancyBboxPatch(
@@ -257,7 +257,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
             else:
                 ax_right.text(c_idx + 0.94, y_tr, '—', ha='right', va='center', fontsize=7.0, color='#CBD5E1', zorder=3)
 
-            # Test 微型条 + 加粗原始值
+            # Test bars and bold raw values
             rv_te, nv_te = raw_te[r_idx, c_idx], norm_te[r_idx, c_idx]
             if np.isfinite(rv_te):
                 ax_right.add_patch(FancyBboxPatch(
@@ -282,7 +282,7 @@ for b_idx, (panel_let, sp, sp_title, mlist, n_ecomap) in enumerate(species_block
                           color=col_hex, lw=2.5, solid_capstyle='round', clip_on=False)
 
 # ==============================================================================
-# 4. 底部统一图例与导出
+# 4. Shared legend and figure export
 # ==============================================================================
 leg_handles = [
     Line2D([0], [0], marker='o', color='none', markerfacecolor='#82ADD0', markeredgecolor='white',

@@ -1,0 +1,11 @@
+attemptFold,attemptFeasible,attemptInterventions,attemptProduction,attemptMessage
+2,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.105048 (= 2 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.9,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0997953 (= 1.9 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.8,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0945429 (= 1.8 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.7,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0892905 (= 1.7 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.6,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0840381 (= 1.6 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.5,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0787857 (= 1.5 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.4,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0735334 (= 1.4 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.3,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.068281 (= 1.3 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.2,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0630286 (= 1.2 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."
+1.1,0,NaN,NaN,"okoSolve:RequiredProductInfeasible: Cannot achieve product flux >= 0.0577762 (= 1.1 x reference product 0.0525238), even after lowering the biomass floor to 0.99 of Bmax. The product requirement was not relaxed."

@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import matplotlib.patheffects as pe
 from matplotlib.lines import Line2D
 
 # =========================================================================
@@ -23,6 +24,13 @@ from matplotlib.lines import Line2D
 # =========================================================================
 RAW_XLSX   = "GAUKS_Proteome_Audit.xlsx"
 STATS_XLSX = "Q3_Clustered_Stats_Summary.xlsx"
+
+# Specify a custom worksheet name or leave None for automatic detection
+PW_RAW_SHEET = None
+
+# Show the entire range when all points fit within the axis limits.
+# Mark outliers at the edges so the 95% intervals remain legible.
+C_AUTO_CLIP_LIMIT = 0.14
 
 df_cond  = pd.read_excel(RAW_XLSX, sheet_name="PerCondition_Paired").dropna(
     subset=["PCC_Before", "PCC_After"]
@@ -34,6 +42,108 @@ df_pw    = pd.read_excel(STATS_XLSX, sheet_name="Pathway_Clustered_FDR")
 # Primary independent evaluation excludes PRESTO (in-sample proteomics calibration)
 v_ind    = df_cond[df_cond["MethodGroup"] != "PRESTO"].copy()
 v_presto = df_cond[df_cond["MethodGroup"] == "PRESTO"].copy()
+
+
+def load_pathway_condition_deltas(raw_xlsx, stats_xlsx, pw_order, sheet_override=None):
+    """
+    Find condition-level pathway data in RAW_XLSX or STATS_XLSX and compute
+    mean changes in PCC per condition, excluding PRESTO as in panel b.
+    """
+    skip_sheets = {"Pathway_Clustered_FDR", "WholeProteome_Clustered", "Summary_ByModel"}
+    candidates = []
+
+    for fpath in [raw_xlsx, stats_xlsx]:
+        try:
+            xls = pd.ExcelFile(fpath)
+            sheets = xls.sheet_names
+        except Exception:
+            continue
+        if sheet_override is not None:
+            if sheet_override in sheets:
+                candidates.insert(0, (fpath, sheet_override))
+        else:
+            # Check sheets with path or pw in the name first
+            pw_like = [s for s in sheets if s not in skip_sheets and ("path" in s.lower() or "pw" in s.lower())]
+            others  = [s for s in sheets if s not in skip_sheets and s not in pw_like]
+            for s in pw_like + others:
+                candidates.append((fpath, s))
+
+    for fpath, sname in candidates:
+        try:
+            df_tmp = pd.read_excel(fpath, sheet_name=sname)
+        except Exception:
+            continue
+        if df_tmp.empty:
+            continue
+
+        col_map = {str(c).strip().lower(): c for c in df_tmp.columns}
+        pw_col = next((col_map[k] for k in col_map if k == "pathway" or "pathway" in k), None)
+        sp_col = next((col_map[k] for k in col_map if k == "species"), None)
+        if pw_col is None or sp_col is None:
+            continue
+
+        # Read Delta_PCC if available, otherwise subtract PCC_Before from PCC_After
+        delta_col = next(
+            (col_map[k] for k in ["delta_pcc", "delta_r", "dpcc", "deltapcc"] if k in col_map),
+            None
+        )
+        pcc_b_col = next((col_map[k] for k in ["pcc_before", "r_before"] if k in col_map), None)
+        pcc_a_col = next((col_map[k] for k in ["pcc_after", "r_after"] if k in col_map), None)
+        if delta_col is None and (pcc_b_col is None or pcc_a_col is None):
+            continue
+
+        d = df_tmp.copy()
+        d[pw_col] = d[pw_col].astype(str).str.strip()
+        if not d[pw_col].isin(pw_order).any():
+            continue
+
+        # Exclude PRESTO to match the independent subset
+        if "methodgroup" in col_map:
+            d = d[d[col_map["methodgroup"]].astype(str).str.upper() != "PRESTO"]
+        elif "modelbase" in col_map:
+            d = d[d[col_map["modelbase"]].astype(str).str.upper() != "PRESTO"]
+        elif "subset" in col_map:
+            ind_mask = d[col_map["subset"]].astype(str).str.contains("Independent", case=False, na=False)
+            if ind_mask.any():
+                d = d[ind_mask]
+
+        if delta_col is not None:
+            d["_Delta_PCC"] = pd.to_numeric(d[delta_col], errors="coerce")
+        else:
+            d["_Delta_PCC"] = (
+                pd.to_numeric(d[pcc_a_col], errors="coerce")
+                - pd.to_numeric(d[pcc_b_col], errors="coerce")
+            )
+        d = d.dropna(subset=["_Delta_PCC"])
+        if d.empty:
+            continue
+
+        cond_col = next((col_map[k] for k in col_map if k == "condition" or "cond" in k), None)
+        if cond_col is not None:
+            out = (
+                d.groupby([sp_col, pw_col, cond_col], as_index=False)["_Delta_PCC"]
+                .mean()
+                .rename(columns={sp_col: "Species", pw_col: "Pathway", "_Delta_PCC": "Delta_PCC"})
+            )
+            level_tag = "condition-mean"
+        else:
+            out = d[[sp_col, pw_col, "_Delta_PCC"]].rename(
+                columns={sp_col: "Species", pw_col: "Pathway", "_Delta_PCC": "Delta_PCC"}
+            )
+            level_tag = "row-level"
+
+        print(f"[Panel c] Loaded pathway data from '{fpath}', sheet '{sname}' ({level_tag}, {len(out)} observations)")
+        return out
+
+    # List available sheets to help diagnose missing data
+    print("[Panel c] No condition-level pathway sheet found in either workbook. Showing means and 95% CIs only.")
+    for fpath in [raw_xlsx, stats_xlsx]:
+        try:
+            print(f"  - {fpath} sheets: {pd.ExcelFile(fpath).sheet_names}")
+        except Exception:
+            pass
+    return None
+
 
 # =========================================================================
 # 2. Global publication styling (Nature Communications / CVD-safe)
@@ -104,7 +214,9 @@ axes = np.array([
     [fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])],
 ])
 
-rng = np.random.default_rng(42)
+rng   = np.random.default_rng(42)
+rng_c = np.random.default_rng(43)
+rng_d = np.random.default_rng(44)
 
 # =========================================================================
 # Panel a: Whole-proteome log10-PCC (Independent models; PRESTO separated)
@@ -232,17 +344,14 @@ y_labels_b = []
 
 for i, (sp, m_key, raw_col, lbl, pt_col, margin) in enumerate(metrics_b):
     y = y_pos[i]
-    # Shade per-row NI zone from metric-specific margin to right edge
     ax.fill_betweenx([y - 0.38, y + 0.38], margin, 0.0122,
                      color=COL_NI_CORR, alpha=0.65, zorder=0)
 
-    # Plot TRUE independent condition-level mean deltas (n_c = 31 or 27)
     cond_deltas = v_ind[v_ind["Species"] == sp].groupby("Condition")[raw_col].mean().values
     in_rng = cond_deltas[(cond_deltas >= -0.0112) & (cond_deltas <= 0.0120)]
     yj = y + rng.uniform(-0.17, 0.17, size=len(in_rng))
     ax.scatter(in_rng, yj, color=pt_col, s=18, alpha=0.55, edgecolors="white", linewidth=0.35, zorder=2)
 
-    # Condition-clustered bootstrap mean & 95% CI
     row_st = df_whole[
         (df_whole["Species"] == sp)
         & (df_whole["Subset"] == "Independent (excl. PRESTO)")
@@ -253,7 +362,6 @@ for i, (sp, m_key, raw_col, lbl, pt_col, margin) in enumerate(metrics_b):
     ax.plot([lo_v, hi_v], [y, y], color="#111827", linewidth=2.3, solid_capstyle="round", zorder=4)
     ax.scatter([m_v], [y], color="white", edgecolor="#111827", s=44, linewidth=1.6, zorder=5)
 
-    # Right-side exact CI annotation
     ax.text(0.0128, y, f"{m_v:+.4f} [{lo_v:+.4f}, {hi_v:+.4f}]",
             va="center", ha="left", fontsize=6.8, color="#1F2933")
     y_labels_b.append(lbl)
@@ -279,7 +387,7 @@ ax.legend(handles=leg_b, loc="lower left", ncol=2, frameon=True, facecolor="whit
 add_panel_label(ax, "b")
 
 # =========================================================================
-# Panel c: 8-Pathway Stratified Condition-Clustered Δr (95% CI & BH-FDR)
+# Panel c: 8-Pathway Stratified Condition-Clustered Δr (All Points + Floating CI)
 # =========================================================================
 ax = axes[1, 0]
 pw_order = [
@@ -307,41 +415,112 @@ pw_ind = df_pw[df_pw["Subset"] == "Independent (excl. PRESTO)"]
 ec_pw  = pw_ind[pw_ind["Species"] == "eciML1515"].set_index("Pathway").loc[pw_order]
 sc_pw  = pw_ind[pw_ind["Species"] == "ecYeast"].set_index("Pathway").loc[pw_order]
 
-ax.axvline(0.0, color="#374151", linestyle="--", linewidth=1.0, zorder=1)
+# Load condition-level changes in pathway PCC
+df_pw_pts = load_pathway_condition_deltas(RAW_XLSX, STATS_XLSX, pw_order, sheet_override=PW_RAW_SHEET)
+
+# Set axis limits and outlier markers for panel c
+x_lo_c, x_hi_c = -0.095, 0.105
+if df_pw_pts is not None and not df_pw_pts.empty:
+    pts_all = df_pw_pts[df_pw_pts["Pathway"].isin(pw_order)]["Delta_PCC"].dropna().values
+    if len(pts_all) > 0:
+        p_min, p_max = float(pts_all.min()), float(pts_all.max())
+        x_lo_c = min(x_lo_c, max(-C_AUTO_CLIP_LIMIT, p_min * 1.08))
+        x_hi_c = max(x_hi_c, min( C_AUTO_CLIP_LIMIT, p_max * 1.08))
+clip_lo_c = x_lo_c + 0.004
+clip_hi_c = x_hi_c - 0.004
+
+bar_halo = [pe.Stroke(linewidth=3.6, foreground="white", alpha=0.95), pe.Normal()]
+txt_halo = [pe.Stroke(linewidth=2.3, foreground="white", alpha=0.92), pe.Normal()]
+
+ax.axvline(0.0, color="#374151", linestyle="--", linewidth=0.95, zorder=1)
 y_c = np.arange(len(pw_order))[::-1]
-dy = 0.17
+dy = 0.18
+has_clipped_c = False
 
 for i, pw in enumerate(pw_order):
     y = y_c[i]
-    # Subtle zebra striping for readability
     if i % 2 == 1:
         ax.axhspan(y - 0.45, y + 0.45, color="#F8FAFC", zorder=0)
 
-    # E. coli
+    # Draw condition-level pathway observations at z-order 2
+    if df_pw_pts is not None:
+        for sp_k, y_row, col_k, mk_k in [
+            ("eciML1515", y + dy, COL_EC, "o"),
+            ("ecYeast",   y - dy, COL_SC, "s"),
+        ]:
+            pts = df_pw_pts[
+                (df_pw_pts["Species"] == sp_k) & (df_pw_pts["Pathway"] == pw)
+            ]["Delta_PCC"].dropna().values
+            if len(pts) == 0:
+                continue
+            y_jit = y_row + rng_c.uniform(-0.07, 0.07, size=len(pts))
+            in_m = (pts >= clip_lo_c) & (pts <= clip_hi_c)
+            lo_m = pts < clip_lo_c
+            hi_m = pts > clip_hi_c
+
+            if np.any(in_m):
+                ax.scatter(
+                    pts[in_m], y_jit[in_m], color=col_k, marker=mk_k,
+                    s=12, alpha=0.34, edgecolors="none", zorder=2
+                )
+            if np.any(lo_m):
+                has_clipped_c = True
+                ax.scatter(
+                    np.full(int(np.sum(lo_m)), clip_lo_c), y_jit[lo_m],
+                    color=col_k, marker="<", s=16, alpha=0.75,
+                    edgecolors="#111827", linewidths=0.35, zorder=2.5
+                )
+            if np.any(hi_m):
+                has_clipped_c = True
+                ax.scatter(
+                    np.full(int(np.sum(hi_m)), clip_hi_c), y_jit[hi_m],
+                    color=col_k, marker=">", s=16, alpha=0.75,
+                    edgecolors="#111827", linewidths=0.35, zorder=2.5
+                )
+
+    # Overlay E. coli means and 95% intervals with white outlines
     m_ec, lo_ec, hi_ec = parse_ci(ec_pw.loc[pw, "Delta_PCC_95CI"])
     q_ec = ec_pw.loc[pw, "FDR_q_PCC"]
     st_ec = fmt_q_stars(q_ec)
-    ax.plot([lo_ec, hi_ec], [y + dy, y + dy], color=COL_EC, linewidth=1.9, solid_capstyle="round", zorder=3)
-    ax.scatter([m_ec], [y + dy], color=COL_EC, edgecolor="white", s=34, linewidth=0.6, zorder=4,
-               label=r"$\it{E.\ coli}$ (clustered $\Delta r$, 95% CI)" if i == 0 else None)
+    ln_ec, = ax.plot(
+        [lo_ec, hi_ec], [y + dy, y + dy],
+        color=COL_EC, linewidth=2.1, solid_capstyle="round", zorder=4
+    )
+    ln_ec.set_path_effects(bar_halo)
+    ax.scatter(
+        [m_ec], [y + dy], color=COL_EC, edgecolor="#111827",
+        s=36, linewidth=0.75, zorder=5
+    )
     if st_ec != "ns" and abs(m_ec) >= 0.010:
-        x_txt = hi_ec + 0.0025 if m_ec >= 0 else lo_ec - 0.0025
+        x_txt = hi_ec + 0.003 if m_ec >= 0 else lo_ec - 0.003
         ha_txt = "left" if m_ec >= 0 else "right"
-        ax.text(x_txt, y + dy, f"{m_ec:+.3f} ({st_ec})", va="center", ha=ha_txt,
-                fontsize=6.5, color=COL_EC, fontweight="bold")
+        ax.text(
+            x_txt, y + dy, f"{m_ec:+.3f} ({st_ec})", va="center", ha=ha_txt,
+            fontsize=6.5, color=COL_EC, fontweight="bold",
+            path_effects=txt_halo, zorder=6
+        )
 
-    # S. cerevisiae
+    # Overlay S. cerevisiae means and 95% intervals with white outlines
     m_sc, lo_sc, hi_sc = parse_ci(sc_pw.loc[pw, "Delta_PCC_95CI"])
     q_sc = sc_pw.loc[pw, "FDR_q_PCC"]
     st_sc = fmt_q_stars(q_sc)
-    ax.plot([lo_sc, hi_sc], [y - dy, y - dy], color=COL_SC, linewidth=1.9, solid_capstyle="round", zorder=3)
-    ax.scatter([m_sc], [y - dy], marker="s", color=COL_SC, edgecolor="white", s=30, linewidth=0.6, zorder=4,
-               label=r"$\it{S.\ cerev.}$ (clustered $\Delta r$, 95% CI)" if i == 0 else None)
+    ln_sc, = ax.plot(
+        [lo_sc, hi_sc], [y - dy, y - dy],
+        color=COL_SC, linewidth=2.1, solid_capstyle="round", zorder=4
+    )
+    ln_sc.set_path_effects(bar_halo)
+    ax.scatter(
+        [m_sc], [y - dy], marker="s", color=COL_SC, edgecolor="#111827",
+        s=32, linewidth=0.75, zorder=5
+    )
     if st_sc != "ns" and abs(m_sc) >= 0.010:
-        x_txt = hi_sc + 0.0025 if m_sc >= 0 else lo_sc - 0.0025
+        x_txt = hi_sc + 0.003 if m_sc >= 0 else lo_sc - 0.003
         ha_txt = "left" if m_sc >= 0 else "right"
-        ax.text(x_txt, y - dy, f"{m_sc:+.3f} ({st_sc})", va="center", ha=ha_txt,
-                fontsize=6.5, color="#9A4E1F", fontweight="bold")
+        ax.text(
+            x_txt, y - dy, f"{m_sc:+.3f} ({st_sc})", va="center", ha=ha_txt,
+            fontsize=6.5, color="#9A4E1F", fontweight="bold",
+            path_effects=txt_halo, zorder=6
+        )
 
 pw_labels = [
     f"{pw_abbr[p]} ({int(ec_pw.loc[p, 'Med_Cov_After'])}/{int(sc_pw.loc[p, 'Med_Cov_After'])})"
@@ -349,18 +528,40 @@ pw_labels = [
 ]
 ax.set_yticks(y_c)
 ax.set_yticklabels(pw_labels, fontsize=7.8)
-ax.set_xlim(-0.088, 0.095)
+ax.set_xlim(x_lo_c, x_hi_c)
 ax.set_xlabel(r"Pathway condition-clustered $\Delta r$ (95% CI; BH-FDR)")
 ax.xaxis.grid(True, linestyle="--", alpha=0.35, color="#9CA3AF")
 ax.set_axisbelow(True)
-ax.legend(loc="lower left", frameon=True, facecolor="white",
-          framealpha=0.95, edgecolor="#D1D5DB", fontsize=6.9)
+
+leg_c = [
+    Line2D([0], [0], color=COL_EC, marker="o", markerfacecolor=COL_EC,
+           markeredgecolor="#111827", markeredgewidth=0.7, linewidth=2.0, markersize=5.0,
+           label=r"$\it{E.\ coli}$ (clustered $\Delta r$, 95% CI)"),
+    Line2D([0], [0], color=COL_SC, marker="s", markerfacecolor=COL_SC,
+           markeredgecolor="#111827", markeredgewidth=0.7, linewidth=2.0, markersize=4.8,
+           label=r"$\it{S.\ cerev.}$ (clustered $\Delta r$, 95% CI)"),
+]
+if df_pw_pts is not None:
+    leg_c.append(
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#64748B",
+               markeredgecolor="none", alpha=0.45, markersize=4.2,
+               label="Cond.-mean points (all)")
+    )
+if has_clipped_c:
+    leg_c.append(
+        Line2D([0], [0], marker=">", color="none", markerfacecolor="#64748B",
+               markeredgecolor="#111827", markeredgewidth=0.4, markersize=4.8,
+               label=f"Edge outlier (>|{C_AUTO_CLIP_LIMIT:.2f}|)")
+    )
+leg_c_obj = ax.legend(handles=leg_c, loc="lower left", frameon=True, facecolor="white",
+                      framealpha=0.94, edgecolor="#D1D5DB", fontsize=6.5)
+leg_c_obj.set_zorder(7)
 ax.text(0.98, 0.96, "BH-FDR: *q<0.05, **q<0.01, ***q<0.001",
-        transform=ax.transAxes, ha="right", va="top", fontsize=6.6, color="#6B7280")
+        transform=ax.transAxes, ha="right", va="top", fontsize=6.6, color="#6B7280", zorder=7)
 add_panel_label(ax, "c")
 
 # =========================================================================
-# Panel d: Fixed-Enzyme-Set Validation (Boxplots, replacing bar graph)
+# Panel d: Fixed-Enzyme-Set Validation (All Condition Points Underneath + Boxplots on Top)
 #          Intersection vs. Fixed Set 1 vs. Fixed Set 2 Spearman ρ
 # =========================================================================
 ax = axes[1, 1]
@@ -375,66 +576,109 @@ groups_d = [
 
 positions_d = [0.0, 1.0, 2.0, 3.3, 4.3, 5.3]
 dx = 0.18
+y_min_d, y_max_d = 0.0, 0.45
 
 for i, (sp, m_key, cB, cA, lbl) in enumerate(groups_d):
     cx = positions_d[i]
+    xB, xA = cx - dx, cx + dx
     sub = v_ind[v_ind["Species"] == sp].dropna(subset=[cB, cA])
-    # Condition-level means (n_c = 31 or 27) for clean distribution display
+    # Condition-level means (n_c = 31 or 27)
     c_agg = sub.groupby("Condition")[[cB, cA]].mean()
+    vals_B = c_agg[cB].values
+    vals_A = c_agg[cA].values
+    n_c = len(vals_B)
 
+    jit_B = rng_d.uniform(-0.06, 0.06, size=n_c)
+    jit_A = rng_d.uniform(-0.06, 0.06, size=n_c)
+
+    # Draw connecting lines at z-order 1
+    for k in range(n_c):
+        ax.plot(
+            [xB + jit_B[k], xA + jit_A[k]], [vals_B[k], vals_A[k]],
+            color="#9CA3AF", alpha=0.30, linewidth=0.55, zorder=1
+        )
+
+    # Include all condition means, even those beyond the whiskers
+    ax.scatter(
+        np.full(n_c, xB) + jit_B, vals_B,
+        color="#C94C35", s=12, alpha=0.55, edgecolors="white", linewidth=0.3, zorder=2
+    )
+    ax.scatter(
+        np.full(n_c, xA) + jit_A, vals_A,
+        color="#1F4E78", s=12, alpha=0.55, edgecolors="white", linewidth=0.3, zorder=2
+    )
+
+    # Overlay boxes, whiskers and caps at z-order 3 and medians at 4
     bp = ax.boxplot(
-        [c_agg[cB].values, c_agg[cA].values],
-        positions=[cx - dx, cx + dx], widths=0.28, patch_artist=True,
-        showfliers=False,
-        medianprops=dict(color="#1F2933", linewidth=1.4),
-        whiskerprops=dict(color="#4B5563", linewidth=0.85),
-        capprops=dict(color="#4B5563", linewidth=0.85),
-        boxprops=dict(linewidth=0.85, edgecolor="#4B5563"),
+        [vals_B, vals_A],
+        positions=[xB, xA], widths=0.28, patch_artist=True,
+        showfliers=False, zorder=3,
+        medianprops=dict(color="#111827", linewidth=1.45),
+        whiskerprops=dict(color="#374151", linewidth=0.85),
+        capprops=dict(color="#374151", linewidth=0.85),
+        boxprops=dict(linewidth=0.85, edgecolor="#374151"),
     )
     bp["boxes"][0].set_facecolor(COL_BEFORE)
-    bp["boxes"][0].set_alpha(0.70)
+    bp["boxes"][0].set_alpha(0.76)
     bp["boxes"][1].set_facecolor(COL_AFTER)
-    bp["boxes"][1].set_alpha(0.70)
+    bp["boxes"][1].set_alpha(0.76)
+    for elem in bp["boxes"] + bp["whiskers"] + bp["caps"]:
+        elem.set_zorder(3)
+    for med in bp["medians"]:
+        med.set_zorder(4)
 
-    # Overlay PRESTO (in-sample) After median
+    # Mark in-sample PRESTO medians after calibration with diamonds
     sub_p = v_presto[v_presto["Species"] == sp].dropna(subset=[cA])
     p_med = float(sub_p[cA].median()) if not sub_p.empty else np.nan
     if np.isfinite(p_med):
-        ax.scatter([cx + dx], [p_med], marker="D", color=COL_PRESTO_FILL,
-                   edgecolor="#111827", s=24, linewidth=0.7, zorder=5,
-                   label="PRESTO (in-sample, After)" if i == 0 else None)
+        ax.scatter(
+            [xA], [p_med], marker="D", color=COL_PRESTO_FILL,
+            edgecolor="#111827", s=26, linewidth=0.75, zorder=5
+        )
 
-    # Condition-clustered delta annotation
+    # Keep significance and non-inferiority brackets clear of outliers and diamonds
     row_st = df_whole[
         (df_whole["Species"] == sp)
         & (df_whole["Subset"] == "Independent (excl. PRESTO)")
         & (df_whole["Metric"] == m_key)
     ].iloc[0]
     cap_max = max(cap.get_ydata().max() for cap in bp["caps"])
-    y_top = max(cap_max, p_med if np.isfinite(p_med) else 0) + 0.018
-    ax.plot([cx - dx, cx - dx, cx + dx, cx + dx],
-            [y_top - 0.008, y_top, y_top, y_top - 0.008],
-            color="#374151", linewidth=0.8)
-    ax.text(cx, y_top + 0.006, f"{row_st['Delta_Mean']:+.3f}\nNI pass",
-            ha="center", va="bottom", fontsize=6.3, color="#1F2933")
+    pts_max = max(float(np.nanmax(vals_B)), float(np.nanmax(vals_A)))
+    pts_min = min(float(np.nanmin(vals_B)), float(np.nanmin(vals_A)))
+    y_top = max(cap_max, pts_max, p_med if np.isfinite(p_med) else -np.inf) + 0.018
+    y_min_d = min(y_min_d, pts_min)
+    y_max_d = max(y_max_d, y_top)
+
+    ax.plot(
+        [xB, xB, xA, xA],
+        [y_top - 0.008, y_top, y_top, y_top - 0.008],
+        color="#374151", linewidth=0.8, zorder=6
+    )
+    ax.text(
+        cx, y_top + 0.006, f"{row_st['Delta_Mean']:+.3f}\nNI pass",
+        ha="center", va="bottom", fontsize=6.3, color="#1F2933", zorder=6
+    )
 
 ax.axvline(2.65, color="#CBD5E1", linestyle="--", linewidth=0.9, zorder=0)
 ax.set_xticks(positions_d)
 ax.set_xticklabels([g[4] for g in groups_d], fontsize=7.6)
 ax.set_xlim(-0.55, 5.85)
-ax.set_ylim(-0.02, 0.56)
+ax.set_ylim(min(-0.02, y_min_d - 0.03), max(0.56, y_max_d + 0.085))
 ax.set_ylabel(r"Condition-mean Spearman $\rho$ (excl. PRESTO)")
 ax.yaxis.grid(True, linestyle="--", alpha=0.35, color="#9CA3AF")
 ax.set_axisbelow(True)
 
 leg_d = [
-    mpatches.Patch(facecolor=COL_BEFORE, edgecolor="#4B5563", alpha=0.72, label="Before (cond. dist.)"),
-    mpatches.Patch(facecolor=COL_AFTER,  edgecolor="#4B5563", alpha=0.72, label="After (cond. dist.)"),
+    mpatches.Patch(facecolor=COL_BEFORE, edgecolor="#374151", alpha=0.76, label="Before (cond. dist.)"),
+    mpatches.Patch(facecolor=COL_AFTER,  edgecolor="#374151", alpha=0.76, label="After (cond. dist.)"),
+    Line2D([0], [0], color="#9CA3AF", marker="o", markerfacecolor="#1F4E78",
+           markeredgecolor="white", markersize=4.2, linewidth=0.7, label="Cond. pairs (all pts)"),
     Line2D([0], [0], marker="D", color="none", markerfacecolor=COL_PRESTO_FILL,
            markeredgecolor="#111827", markersize=5.0, label="PRESTO (in-sample)"),
 ]
-ax.legend(handles=leg_d, loc="lower right", frameon=True, facecolor="white",
-          framealpha=0.95, edgecolor="#D1D5DB", fontsize=6.8)
+leg_d_obj = ax.legend(handles=leg_d, loc="lower right", frameon=True, facecolor="white",
+                      framealpha=0.95, edgecolor="#D1D5DB", fontsize=6.5)
+leg_d_obj.set_zorder(7)
 add_panel_label(ax, "d")
 
 # Save outputs

@@ -15,14 +15,14 @@
 
 wet_lab_ecoli = [0.74, 0.54, 0.29];   % E. coli
 wet_lab_yeast = [0.41, 0.338, 0.17];  % S. cerevisiae
-wet_lab_cg    = [0.45, 0.41, 0.20];   % C. glutamicum
+wet_lab_cg    = [0.64, 0.48, 0.47];   % C. glutamicum
 
 
 % 2. Uncalibrated in silico Predictions (mu_max, h^-1)
 
 in_silico_ecoli = [0.2393, 0.2384, 0.0731]; % eciML1515
-in_silico_yeast = [0.2443, 0.2511, 0.0057]; % ecYeast9
-in_silico_cg    = [0.1121, 0.1123, 0.0604]; % eciCW773
+in_silico_yeast = [0.1121, 0.1123, 0.0604]; % ecYeast9
+in_silico_cg    = [0.2443, 0.2511, 0.0057]; % eciCW773
 
 
 % 3. Calibrated in silico Predictions (mu_max, h^-1)
@@ -33,9 +33,9 @@ in_silico_cg    = [0.1121, 0.1123, 0.0604]; % eciCW773
 %
 % Order of carbon sources: Glucose, Fructose, Acetate
 
-calibrated_ecoli = [0.68, 0.50, 0.25];   % PLACEHOLDER - TODO: replace
-calibrated_yeast = [0.38, 0.31, 0.14];   % PLACEHOLDER - TODO: replace
-calibrated_cg    = [0.41, 0.37, 0.17];   % PLACEHOLDER - TODO: replace
+calibrated_ecoli = [0.7503, 0.555, 0.3059];
+calibrated_yeast = [0.3992, 0.3379, 0.159];
+calibrated_cg    = [0.5919, 0.4800, 0.2801];
 
 
 % --- Part 2: Data Integration and Plotting ---

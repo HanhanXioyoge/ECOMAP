@@ -54,7 +54,7 @@ end
 T = table(rxns_col, subs_col, ec_col, kcats_col, ...
     'VariableNames', {'ReactionName','Substrate','eccodes','kcat_value'});
 
-% nicer string type for display (keep kcats原样；数值会保持为double，字符串保持字符串)
+% Use strings for display and preserve the original numeric or text type of kcats.
 T.ReactionName      = toStringColumn(T.ReactionName);
 T.Substrate         = toStringColumn(T.Substrate);
 T.eccodes           = toStringColumn(T.eccodes);

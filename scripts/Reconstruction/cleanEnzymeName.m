@@ -28,9 +28,9 @@ function cleanName = cleanEnzymeName(name, opts)
         opts.StripSuffixes = {};
     end
 
-    % 默认 whitelist：仅模型 bookkeeping 后缀（严格匹配 spec §4.1）
-    % 'arm_' 仅作为前导前缀处理，不在此处作为 trailing suffix 出现，
-    % 否则会被末尾匹配错误地 strip（如 'something_arm_' -> 'something'）。
+    % Strip only the listed bookkeeping suffixes by default.
+    % Treat arm_ only as a prefix so that a trailing arm_
+    % in a name such as something_arm_ remains intact.
     defaultWhitelist = {
         '(No1)', '(No2)', '(No3)', ...
         '(arm)', '(No1)_reverse', '(No2)_reverse', '(No3)_reverse', ...
@@ -41,15 +41,15 @@ function cleanName = cleanEnzymeName(name, opts)
 
     cleanName = strtrim(name);
 
-    % 1. 去除前导 arm_（特殊处理）
+    % 1. Remove a leading arm_ prefix
     if startsWith(cleanName, 'arm_')
         cleanName = cleanName(5:end);
     end
 
-    % 2. 末尾后缀剥离（按最长匹配优先，避免短后缀吃掉长后缀的部分）
-    %    spec §4.1：最长匹配优先；先按 suffix 长度降序排序，保证重叠场景下
-    %    总是匹配最长的那个（如 opts.StripSuffixes = {'reverse','_No1_reverse'}
-    %    对 'X_No1_reverse' 应得到 'X'）。
+    % 2. Match the longest suffix first.
+    % Sort by decreasing length to handle overlaps.
+    % For example, if both reverse and _No1_reverse are allowed,
+    % X_No1_reverse becomes X.
     if ~isempty(allSuffixes)
         [~, sortIdx] = sort(cellfun(@length, allSuffixes), 'descend');
         allSuffixes = allSuffixes(sortIdx);
@@ -68,6 +68,6 @@ function cleanName = cleanEnzymeName(name, opts)
         end
     end
 
-    % 3. 合并多余空格
+    % 3. Collapse repeated spaces
     cleanName = regexprep(cleanName, '\s+', ' ');
 end

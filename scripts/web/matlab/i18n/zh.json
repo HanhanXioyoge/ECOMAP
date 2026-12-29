@@ -1,5 +1,10 @@
 {
   "app_title": "MetabolicDesigner Pro",
+  "time_now": "刚刚",
+  "time_minutes": "{count} 分钟前",
+  "time_hours": "{count} 小时前",
+  "time_one_day": "1 天前",
+  "time_days": "{count} 天前",
   "step_model": "模型",
   "step_config": "配置",
   "step_run": "运行",

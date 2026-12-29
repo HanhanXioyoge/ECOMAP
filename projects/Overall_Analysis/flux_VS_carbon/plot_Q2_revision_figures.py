@@ -7,9 +7,9 @@ ECOMAP Reviewer 1, Question 2 (CarbonCal vs. FluxCal & JB vs. JA).
 Input:
   - Q2_raw_metrics.xlsx (Sheet 'AllResults') or Q2_raw_metrics.csv
 Output:
-  - FigS_Q2_CalibTarget.png / .svg   (Eq. 1: CarbonCal vs. FluxCal across Train & Held-out Test)
-  - FigS_Q2_AggMethod.png / .svg     (Eq. 2: JB datasetEqual vs. JA conditionWeighted in E. coli)
-  - Q2_statistical_summary.xlsx      (Paired Wilcoxon & 10,000-iter Bootstrap GMRC summary tables)
+  - FigS_Q2_CalibTarget-v2.png / .svg (Eq. 1: CarbonCal vs. FluxCal across Train & Held-out Test)
+  - FigS_Q2_AggMethod.png / .svg      (Eq. 2: JB datasetEqual vs. JA conditionWeighted in E. coli)
+  - Q2_statistical_summary.xlsx       (Paired Wilcoxon & 10,000-iter Bootstrap GMRC summary tables)
 """
 
 import os
@@ -19,6 +19,8 @@ from scipy import stats
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import matplotlib.patches as mpatches
+import matplotlib.patheffects as pe
+from matplotlib.lines import Line2D
 from matplotlib.colors import TwoSlopeNorm
 
 # ------------------------------------------------------------------------------
@@ -134,6 +136,121 @@ def add_sig_bracket(ax, x1, x2, y, h, text):
             fontsize=8, fontweight='bold', color='#1E293B')
 
 
+def draw_forest_with_points(ax, rows_spec, xlim, xticks, xlabel, title,
+                            x_clip=None, ytick_fs=7.4, txt_fs=6.6, seed=42):
+    """
+    Publication-grade forest plot with individual pair dots underneath (zorder=2)
+    and white-haloed 95% Bootstrap CI error bars + mean GMRC floating on top (zorder=4).
+    """
+    y_pos = np.arange(len(rows_spec))[::-1]
+    bar_halo = [pe.Stroke(linewidth=3.4, foreground='white', alpha=0.95), pe.Normal()]
+    cap_halo = [pe.Stroke(linewidth=2.8, foreground='white', alpha=0.95), pe.Normal()]
+    txt_halo = [pe.Stroke(linewidth=2.2, foreground='white', alpha=0.90), pe.Normal()]
+
+    rng = np.random.default_rng(seed)
+    has_clipped = False
+
+    # Reference vertical line at 0 (subtle so foreground CI bars stand out)
+    ax.axvline(0, color=PALETTE['coral'], ls='--', lw=0.9, alpha=0.75, zorder=1)
+
+    for idx_f, (label, ser, col) in enumerate(rows_spec):
+        y = y_pos[idx_f]
+        if idx_f % 2 == 0:
+            ax.axhspan(y - 0.45, y + 0.45, color=PALETTE['band_bg'], zorder=0)
+
+        # Shift dots & error bar slightly down so summary text sits cleanly above without overlap
+        y_bar = y - 0.12
+        y_txt = y + 0.15
+
+        # 1) Individual pair percentage changes underneath (zorder=2)
+        vals = pd.Series(ser).replace([np.inf, -np.inf], np.nan).dropna().values
+        pts = (2.0 ** vals - 1.0) * 100.0
+        if len(pts) > 0:
+            y_jit = y_bar + rng.uniform(-0.11, 0.11, size=len(pts))
+            if x_clip is not None:
+                in_mask = pts <= x_clip
+                out_mask = ~in_mask
+            else:
+                in_mask = np.ones(len(pts), dtype=bool)
+                out_mask = np.zeros(len(pts), dtype=bool)
+
+            if np.any(in_mask):
+                ax.scatter(pts[in_mask], y_jit[in_mask], color=col, marker='o',
+                           s=15, alpha=0.35, edgecolors='none', zorder=2)
+
+            if np.any(out_mask):
+                has_clipped = True
+                out_vals = np.sort(pts[out_mask])
+                for k_out, ov in enumerate(out_vals):
+                    y_o = y_bar + (k_out - (len(out_vals) - 1) / 2.0) * 0.10
+                    ax.scatter(x_clip, y_o, color=col, marker='>', s=22, alpha=0.88,
+                               edgecolors='#0F172A', linewidths=0.5, zorder=2.5)
+                    ax.text(x_clip - 3.0, y_o - 0.02, f'+{ov:.0f}%', ha='right', va='center',
+                            fontsize=5.8, style='italic', color='#475569',
+                            path_effects=txt_halo, zorder=3)
+
+        # 2) Floating Mean GMRC + 95% Bootstrap CI on top (zorder=4)
+        st = paired_stats(ser)
+        err_lo = max(0.0, st['gmrc'] - st['ci_lo'])
+        err_hi = max(0.0, st['ci_hi'] - st['gmrc'])
+        eb = ax.errorbar(
+            st['gmrc'], y_bar,
+            xerr=[[err_lo], [err_hi]],
+            fmt='o', color=col, ecolor=col,
+            elinewidth=1.8, capsize=3.2, capthick=1.35, markersize=5.4,
+            markerfacecolor=col, markeredgecolor='#0F172A', markeredgewidth=0.75,
+            zorder=4
+        )
+        for bar_col in eb[2]:
+            bar_col.set_path_effects(bar_halo)
+        for cap_line in eb[1]:
+            cap_line.set_path_effects(cap_halo)
+
+        # 3) Summary text cleanly above the CI bar (zorder=5)
+        txt_str = f"{st['gmrc']:+.1f}% {st['sig']} ({st['imp']})"
+        if st['gmrc'] < xlim[0] + 55:
+            x_t = max(xlim[0] + 4.0, st['ci_lo'])
+            ha_t = 'left'
+        elif st['gmrc'] > xlim[1] - 55:
+            x_t = min(xlim[1] - 4.0, st['ci_hi'])
+            ha_t = 'right'
+        else:
+            x_t = st['gmrc']
+            ha_t = 'center'
+
+        ax.text(x_t, y_txt, txt_str, va='bottom', ha=ha_t,
+                fontsize=txt_fs, fontweight='bold', color='#1E293B',
+                path_effects=txt_halo, zorder=5)
+
+    ax.set_yticks(y_pos - 0.04)
+    ax.set_yticklabels([r[0] for r in rows_spec], fontsize=ytick_fs)
+    ax.set_xlim(xlim)
+    ax.set_xticks(xticks)
+    ax.set_ylim(-0.62, len(rows_spec) - 0.32)
+    ax.set_xlabel(xlabel)
+    ax.set_title(title)
+
+    # Compact legend in lower right (clear whitespace)
+    leg_handles = [
+        Line2D([0], [0], marker='o', color='#334155', markerfacecolor='#64748B',
+               markeredgecolor='#0F172A', markeredgewidth=0.7, lw=1.6, ms=4.8,
+               label='GMRC ± 95% CI'),
+        Line2D([0], [0], marker='o', color='none', markerfacecolor='#64748B',
+               markeredgecolor='none', alpha=0.45, ms=4.2,
+               label='Individual pairs'),
+    ]
+    if has_clipped and x_clip is not None:
+        leg_handles.append(
+            Line2D([0], [0], marker='>', color='none', markerfacecolor='#64748B',
+                   markeredgecolor='#0F172A', markeredgewidth=0.5, ms=4.8,
+                   label=f'Outlier (>{int(x_clip)}%)')
+        )
+    leg = ax.legend(handles=leg_handles, loc='lower right', frameon=True,
+                    facecolor='white', edgecolor='none', framealpha=0.88,
+                    fontsize=6.4, handlelength=1.2, borderpad=0.35, labelspacing=0.25)
+    leg.set_zorder(6)
+
+
 # ------------------------------------------------------------------------------
 # 3. Figure 1: CarbonCal vs. FluxCal (Eq. 1 Controlled Comparison)
 # ------------------------------------------------------------------------------
@@ -235,7 +352,6 @@ def plot_calib_target_figure(df_clean, lfc_ct, out_prefix='FigS_Q2_CalibTarget')
         for j in range(mat.shape[1]):
             val = mat[i, j]
             if np.isnan(val):
-                # Distinguish M LP failure (999*) from genuinely unavailable data
                 if j == 2 and r_meta.Species == 'E. coli' and r_meta.StartModel == 'sSA' and r_meta.TrainCombo == 'ABC_SF':
                     ax_b.text(j, i, '999*', ha='center', va='center', fontsize=5.8, color='#64748B', style='italic')
                 else:
@@ -260,7 +376,6 @@ def plot_calib_target_figure(df_clean, lfc_ct, out_prefix='FigS_Q2_CalibTarget')
     for x_div in [2.5, 4.5, 6.5, 8.5]:
         ax_b.axvline(x_div, color='#0F172A', linestyle='-', linewidth=1.2)
 
-    # Top column-group headers clearly explaining mode-invariance vs dual evaluation modes
     group_headers = [
         (0, 2, 'Biomass (Flux = Carb)'),
         (3, 4, 'ExchFlux (Te)'),
@@ -338,7 +453,7 @@ def plot_calib_target_figure(df_clean, lfc_ct, out_prefix='FigS_Q2_CalibTarget')
     ax_d.legend(frameon=False, loc='upper left')
     ax_d.set_title('Weighting Reverses Held-out S Ranking')
 
-    # Panel e: Forest Plot of GMRC (%) with 95% Bootstrap CI (Held-out Test)
+    # Panel e: Forest Plot with Individual Pair Dots Underneath & Floating CI Bars
     ax_e = fig.add_subplot(gs[1, 2])
     add_panel_label(ax_e, 'e', x=-0.22, y=1.08)
     rows_forest = [
@@ -351,28 +466,17 @@ def plot_calib_target_figure(df_clean, lfc_ct, out_prefix='FigS_Q2_CalibTarget')
         ('All Pairs: S (Unw.)', te_u['LFC_RMSE_S'], PALETTE['coral']),
         ('All Pairs: S (Carb.)', te_c['LFC_RMSE_S'], PALETTE['steelblue']),
     ]
-    y_pos = np.arange(len(rows_forest))[::-1]
-    for idx_f, (label, ser, col) in enumerate(rows_forest):
-        y = y_pos[idx_f]
-        if idx_f % 2 == 0:
-            ax_e.axhspan(y - 0.45, y + 0.45, color=PALETTE['band_bg'], zorder=0)
-        st = paired_stats(ser)
-        ax_e.errorbar(st['gmrc'], y,
-                      xerr=[[st['gmrc'] - st['ci_lo']], [st['ci_hi'] - st['gmrc']]],
-                      fmt='o', color=col, ecolor=col, elinewidth=1.4, capsize=3, markersize=5.2, zorder=3)
-        if st['gmrc'] >= 0:
-            ax_e.text(min(st['ci_hi'] + 3.0, 92), y, f"{st['gmrc']:+.1f}% {st['sig']} ({st['imp']})",
-                      va='center', ha='left', fontsize=6.6, fontweight='bold', color='#1E293B')
-        else:
-            ax_e.text(max(st['ci_lo'] - 3.0, -98), y, f"{st['gmrc']:+.1f}% {st['sig']} ({st['imp']})",
-                      va='center', ha='right', fontsize=6.6, fontweight='bold', color='#1E293B')
-
-    ax_e.axvline(0, color=PALETTE['coral'], ls='--', lw=1.0, zorder=2)
-    ax_e.set_yticks(y_pos)
-    ax_e.set_yticklabels([r[0] for r in rows_forest], fontsize=7.2)
-    ax_e.set_xlim(-145, 145)
-    ax_e.set_xlabel('GMRC (%) with 95% Bootstrap CI')
-    ax_e.set_title('Held-out Test Effect Sizes (CarbonCal / FluxCal)')
+    draw_forest_with_points(
+        ax_e, rows_forest,
+        xlim=(-100, 175),
+        xticks=[-100, -50, 0, 50, 100, 150],
+        xlabel='Relative Change / GMRC (%) with 95% Bootstrap CI',
+        title='Held-out Test Effect Sizes (CarbonCal / FluxCal)',
+        x_clip=166.0,
+        ytick_fs=7.2,
+        txt_fs=6.4,
+        seed=42
+    )
 
     fig.savefig(f'{out_prefix}.png', dpi=300, bbox_inches='tight')
     fig.savefig(f'{out_prefix}.svg', bbox_inches='tight')
@@ -457,7 +561,7 @@ def plot_agg_method_figure(df_clean, lfc_agg, out_prefix='FigS_Q2_AggMethod'):
     cbar.set_label('LFC = $\\log_2(\\mathrm{RMSE}_{\\mathrm{JB}} / \\mathrm{RMSE}_{\\mathrm{JA}})$  [Blue < 0: JB (datasetEqual) Better | Red > 0: JA (conditionWeighted) Better]', fontsize=6.8)
     ax_a.set_title('E. coli Aggregation Comparison (Unweighted Metrics)\n(*999: sSA_ABC_SF_flux_JA M_LP_failure excluded)')
 
-    # Panel b: Forest Plot of Multi-dataset Effect Sizes
+    # Panel b: Forest Plot of Multi-dataset Effect Sizes with Individual Pair Dots Underneath
     ax_b = fig.add_subplot(gs[0, 1])
     add_panel_label(ax_b, 'b', x=-0.22, y=1.08)
     m_tr = agg_tr_u[agg_tr_u['IsMulti']]
@@ -471,28 +575,17 @@ def plot_agg_method_figure(df_clean, lfc_agg, out_prefix='FigS_Q2_AggMethod'):
         ('Train: Total_JA Ruler', m_tr['LFC_RMSE_Total_JA'], PALETTE['navy']),
         ('Train: Total_JB Ruler', m_tr['LFC_RMSE_Total_JB'], PALETTE['navy']),
     ]
-    y_pos = np.arange(len(rows_f2))[::-1]
-    for idx_f, (label, ser, col) in enumerate(rows_f2):
-        y = y_pos[idx_f]
-        if idx_f % 2 == 0:
-            ax_b.axhspan(y - 0.45, y + 0.45, color=PALETTE['band_bg'], zorder=0)
-        st = paired_stats(ser)
-        ax_b.errorbar(st['gmrc'], y,
-                      xerr=[[st['gmrc'] - st['ci_lo']], [st['ci_hi'] - st['gmrc']]],
-                      fmt='o', color=col, ecolor=col, elinewidth=1.4, capsize=3, markersize=5.5, zorder=3)
-        if st['gmrc'] >= 0:
-            ax_b.text(st['ci_hi'] + 2.8, y, f"{st['gmrc']:+.1f}% {st['sig']} ({st['imp']})",
-                      va='center', ha='left', fontsize=6.8, fontweight='bold', color='#1E293B')
-        else:
-            ax_b.text(st['ci_lo'] - 2.8, y, f"{st['gmrc']:+.1f}% {st['sig']} ({st['imp']})",
-                      va='center', ha='right', fontsize=6.8, fontweight='bold', color='#1E293B')
-
-    ax_b.axvline(0, color=PALETTE['coral'], ls='--', lw=1.0, zorder=2)
-    ax_b.set_yticks(y_pos)
-    ax_b.set_yticklabels([r[0] for r in rows_f2], fontsize=7.5)
-    ax_b.set_xlim(-105, 88)
-    ax_b.set_xlabel('GMRC (%) with 95% Bootstrap CI (JB / JA)')
-    ax_b.set_title('Multi-Dataset Effect Sizes (ABC_SM / SF / SMF)')
+    draw_forest_with_points(
+        ax_b, rows_f2,
+        xlim=(-100, 140),
+        xticks=[-100, -50, 0, 50, 100],
+        xlabel='Relative Change / GMRC (%) with 95% Bootstrap CI (JB / JA)',
+        title='Multi-Dataset Effect Sizes (ABC_SM / SF / SMF)',
+        x_clip=None,
+        ytick_fs=7.5,
+        txt_fs=6.8,
+        seed=42
+    )
 
     # Panel c & d: Representative Bar & Evaluation Ruler Sensitivity
     gs_sub = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs[1, 1], wspace=0.38)

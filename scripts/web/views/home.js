@@ -1,7 +1,7 @@
 // mountHome: clones the #home-view-template into <main> and wires up
 // recent-projects fetch / language translation.
 
-import { t, getLang } from './shared.js';
+import { t } from './shared.js';
 import { projectDisplayOrganism } from './projectState.js';
 
 let _switchTrack = null;
@@ -54,12 +54,12 @@ function _timeAgo(iso) {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '-';
   const sec = Math.max(1, Math.floor((Date.now() - then) / 1000));
-  const en = getLang() === 'en';
-  if (sec < 60) return en ? 'just now' : '刚刚';
-  if (sec < 3600) return en ? `${Math.floor(sec / 60)} min ago` : `${Math.floor(sec / 60)} 分钟前`;
-  if (sec < 86400) return en ? `${Math.floor(sec / 3600)} h ago` : `${Math.floor(sec / 3600)} 小时前`;
+  if (sec < 60) return t('time_now', 'just now');
+  const ago = (key, fallback, count) => t(key, fallback).replace('{count}', String(count));
+  if (sec < 3600) return ago('time_minutes', '{count} min ago', Math.floor(sec / 60));
+  if (sec < 86400) return ago('time_hours', '{count} h ago', Math.floor(sec / 3600));
   const days = Math.floor(sec / 86400);
-  return en ? `${days} day${days === 1 ? '' : 's'} ago` : `${days} 天前`;
+  return days === 1 ? t('time_one_day', '1 day ago') : ago('time_days', '{count} days ago', days);
 }
 
 function escapeHtml(s) {

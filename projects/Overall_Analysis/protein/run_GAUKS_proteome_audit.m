@@ -1,14 +1,14 @@
 %% =========================================================================
 %  ECOMAP Proteome Audit: Paired Before vs. After GAUKS (E. coli & S. cerevisiae)
-%  求解口径: PRESTO Supplementary Method 3 (Eq. 8) 最小化总蛋白池消耗
-%  评价口径: 直接对比 Before GAUKS vs. After GAUKS（不再区分 GAUKS_Active）
-%  评价指标: 全细胞 log10-PCC / Spearman (交集 + PRESTO Set1/Set2) / RMdSE /
-%            极端酶数 (>1.5 & >2.0) / 覆盖度 / 8大代谢通路分层相关性 /
-%            双侧配对 Wilcoxon 检验 & 95% Bootstrap CI
-%  说明: 已跳过 ECMpy，同步兼容 integrated (usage_prot_*) 与 basic/isozyme (GECKO) 模式
+% Objective from PRESTO Supplementary Method 3, Eq. 8, for total protein pool use
+% Compare before and after GAUKS without stratifying by activation
+% Whole-cell metrics include log10 Pearson, Spearman on the intersection and two PRESTO sets,
+% RMdSE, counts above 1.5 and 2.0, coverage and correlations for eight pathways.
+% Report two-sided paired Wilcoxon tests and 95% bootstrap intervals.
+% Skip ECMpy and support both integrated and basic or isozyme models.
 %% =========================================================================
 
-%% 1. 加载大肠杆菌与酿酒酵母模型
+%% 1. Load the E. coli and yeast models
 %{
 eciML1515_kcatRepo_Location = fullfile(findECOMAProot, 'projects', 'eciML1515', 'calibration');
 modelDir = fullfile(findECOMAProot, 'projects', 'eciML1515', 'models');
@@ -24,19 +24,19 @@ ecYeast_kcatRepo_Location = fullfile(ecYeast_Location, 'calibration');
 load(fullfile(ecYeast_Location, 'models', 'ecYeast_models.mat'));
 %}
 
-%% 2. 物种与全局参数配置
+%% 2. Species and global settings
 speciesNames   = ["eciML1515", "ecYeast"];
 keggOrgCodes   = ["eco", "sce"];
 modelSets      = {eciML1515_models, ecYeast_models};
 modelLocations = {eciML1515_kcatRepo_Location, ecYeast_kcatRepo_Location};
 ecGEM_bioRxns  = {'biomass', 'r_2111'};
 
-uptakeCap      = 1000;     % 底物与蛋白池放开上界
-nonInfMargin   = -0.002;   % 非劣效边界 (ΔPCC >= -0.002)
-nBoot          = 2000;     % Bootstrap 重抽样次数
+uptakeCap      = 1000;     % Substrate and protein pool bounds
+nonInfMargin   = -0.002;   % Non-inferiority margin for changes in PCC
+nBoot          = 2000;     % Number of bootstrap samples
 rng(42);
 
-% 8 大代谢通路标准顺序（与图 1c 对齐）
+% Standard order of the eight pathways
 pathwayList = [ ...
     "Glycolysis / Gluconeogenesis"; ...
     "TCA Cycle & Glyoxylate"; ...
@@ -49,7 +49,7 @@ pathwayList = [ ...
 ];
 nPW = numel(pathwayList);
 
-% PRESTO 原文口径：酵母剔除 3 个温度胁迫条件，大肠保留全部 31 个条件
+% PRESTO excludes three temperature-stress conditions in yeast and keeps all 31 E. coli conditions
 excludeConds = containers.Map( ...
     {'eciML1515', 'ecYeast'}, ...
     {{}, {'Lahtvee2017_Temp33', 'Lahtvee2017_Temp36', 'Lahtvee2017_Temp38'}} ...
@@ -59,11 +59,11 @@ outputDir = fileparts(mfilename('fullpath'));
 if isempty(outputDir), outputDir = pwd; end
 outFile = fullfile(outputDir, 'GAUKS_Proteome_Audit.xlsx');
 
-R_cond = {};                 % 全细胞逐条件配对结果
-R_pw   = cell(25000, 16);    % 8大通路逐条件配对结果（预分配提速）
+R_cond = {};                 % Whole-cell pairs by condition
+R_pw   = cell(25000, 16);    % Preallocate pathway pairs by condition
 pwRow  = 0;
 
-%% 3. 主循环：大肠杆菌 (s=1) 与 酿酒酵母 (s=2)
+%% 3. Process E. coli (s=1) and yeast (s=2)
 for s = 1:2
     sp      = char(speciesNames(s));
     orgCode = char(keggOrgCodes(s));
@@ -71,11 +71,11 @@ for s = 1:2
     dataDir = fullfile(modelLocations{s}, 'data');
     fprintf('\n==================== Processing %s ====================\n', sp);
 
-    % 3.0 加载或自动从 KEGG 拉取 8 大通路映射表
+    % 3.0 Load the eight pathway mappings locally or from KEGG
     pwCacheFile = fullfile(outputDir, sprintf('%s_8pathways.tsv', sp));
     basePwSets  = loadOrFetchPathwaySets(pwCacheFile, orgCode, pathwayList);
 
-    % 3.1 读取 abs_proteomics.tsv
+    % 3.1 Read abs_proteomics.tsv
     optsP = detectImportOptions(fullfile(dataDir, 'abs_proteomics.tsv'), ...
         'FileType', 'text', 'Delimiter', '\t');
     optsP.VariableNamingRule = 'preserve';
@@ -83,18 +83,18 @@ for s = 1:2
     expProtIDs = strtrim(string(protTbl{:, 1}));
     protConds  = string(protTbl.Properties.VariableNames(2:end));
 
-    % 3.2 读取 growth_rates.tsv (自动兼容无表头/有表头及历史别名)
+    % 3.2 Read growth_rates.tsv with optional headers and legacy names
     grTbl = readGrowthRatesRobust(fullfile(dataDir, 'growth_rates.tsv'));
     protAliases = regexprep(protConds, '[^A-Za-z0-9_]', '_');
     assert(numel(unique(protAliases)) == numel(protAliases), ...
         'ProteomeAudit:AmbiguousConditions', ...
-        '%s 的蛋白组条件名在规范化后发生冲突。', sp);
+        '%s has duplicate proteomics condition names after normalization.', sp);
     [matchedExact, ~] = ismember(grTbl.condition, protConds);
     [matchedAlias, protIdx] = ismember(grTbl.condition, protAliases);
     matchedAlias = matchedAlias & ~matchedExact;
     grTbl.condition(matchedAlias) = protConds(protIdx(matchedAlias));
 
-    % 3.3 读取 csource.tsv
+    % 3.3 Read csource.tsv
     optsC = detectImportOptions(fullfile(dataDir, 'csource.tsv'), ...
         'FileType', 'text', 'Delimiter', '\t');
     optsC.VariableNamingRule = 'preserve';
@@ -102,20 +102,20 @@ for s = 1:2
     csRxns  = strtrim(string(csTbl{:, 1}));
     csConds = string(csTbl.Properties.VariableNames(2:end));
 
-    % 取三个文件共有的有效条件，并按 PRESTO 口径过滤温度胁迫
+    % Use conditions shared by all three files and apply the PRESTO temperature exclusions
     commonConds = intersect(intersect(protConds, grTbl.condition, 'stable'), csConds, 'stable');
     excl = string(excludeConds(sp));
     commonConds = commonConds(~ismember(commonConds, excl));
-    fprintf('有效验证条件数: %d\n', numel(commonConds));
+    fprintf('Eligible validation conditions: %d\n', numel(commonConds));
     assert(~isempty(commonConds), 'ProteomeAudit:NoCommonConditions', ...
-        '%s 的蛋白组、生长率和碳源文件没有共同的有效条件。', sp);
+        '%s has no eligible conditions shared by the proteomics, growth and carbon source files.', sp);
 
-    % 预先找出 PRESTO Set (i)：在所有有效条件下均被定量测出 (>0 且非 NaN) 的共有蛋白
+    % PRESTO Set 1 includes proteins quantified in every eligible condition
     expMatAll = double(protTbl{:, cellstr(commonConds)});
     isQuantAllConds = all(~isnan(expMatAll) & expMatAll > 0, 2);
     prestoSet1_IDs = expProtIDs(isQuantAllConds);
 
-    % 3.4 扫描所有成对模型 (Base vs Base_GAUKS)，跳过 ECMpy
+    % 3.4 Match each base model to its GAUKS counterpart and skip ECMpy
     modelFields = fieldnames(M);
     gauksFields = modelFields(endsWith(modelFields, '_GAUKS'));
 
@@ -126,7 +126,7 @@ for s = 1:2
 
         methodGroup = classifyMethod(baseName);
         if methodGroup == "ECMpy"
-            fprintf('  [%d/%d] 跳过 ECMpy: %s\n', p, numel(gauksFields), baseName);
+            fprintf('  [%d/%d] Skipping ECMpy: %s\n', p, numel(gauksFields), baseName);
             continue;
         end
 
@@ -139,18 +139,18 @@ for s = 1:2
         poolRxnG = findPoolRxn(mG);
 
         if ibB == 0 || ibG == 0 || poolRxnB == 0 || poolRxnG == 0
-            fprintf('[跳过] %s: 缺少生物量或蛋白池反应\n', baseName);
+            fprintf('[Skip] %s: missing biomass or protein pool reaction\n', baseName);
             continue;
         end
 
-        % 结合当前模型的胞外跨膜转运反应，补全第 8 类 "Substrate Transport & Boundary"
+        % Add extracellular transport enzymes to Substrate Transport and Boundary
         modelPwSets = basePwSets;
         transEnz = findBoundaryTransportEnzymes(mB);
         if ~isempty(transEnz)
             modelPwSets{nPW} = unique([modelPwSets{nPW}; transEnz]);
         end
 
-        fprintf('  [%d/%d] 正在验证: %s (%s)\n', p, numel(gauksFields), baseName, methodGroup);
+        fprintf('  [%d/%d] Validating: %s (%s)\n', p, numel(gauksFields), baseName, methodGroup);
 
         for cIdx = 1:numel(commonConds)
             cond   = char(commonConds(cIdx));
@@ -158,11 +158,11 @@ for s = 1:2
             csVals = double(csTbl.(cond));
             expVec = double(protTbl.(cond));
 
-            % --- 求解 Before GAUKS (mB) ---
+            % Evaluate the model before GAUKS (mB)
             [okB, predIDsB, predValB] = solveMinProtPool( ...
                 mB, ibB, poolRxnB, muExp, csRxns, csVals, uptakeCap, false);
 
-            % --- 求解 After GAUKS (mG) ---
+            % Evaluate the model after GAUKS (mG)
             [okG, predIDsG, predValG] = solveMinProtPool( ...
                 mG, ibG, poolRxnG, muExp, csRxns, csVals, uptakeCap, true);
 
@@ -173,13 +173,13 @@ for s = 1:2
                 continue;
             end
 
-            % --- 计算全细胞 Before 与 After 全套指标 ---
+            % Compute paired whole-cell metrics
             metB = computeProteomeMetrics(predIDsB, predValB, expProtIDs, expVec, prestoSet1_IDs);
             metG = computeProteomeMetrics(predIDsG, predValG, expProtIDs, expVec, prestoSet1_IDs);
 
             delta_r     = metG.r - metB.r;
             delta_rho   = metG.rho_inter - metB.rho_inter;
-            neg_d_rmdse = metB.rmdse - metG.rmdse; % >0 表示误差减小
+            neg_d_rmdse = metB.rmdse - metG.rmdse; % Positive values indicate lower error
 
             R_cond(end+1, :) = { ...
                 string(sp), string(methodGroup), string(baseName), string(cond), muExp, ...
@@ -193,7 +193,7 @@ for s = 1:2
                 metB.ext15, metG.ext15, metB.ext20, metG.ext20 ...
             }; %#ok<AGROW>
 
-            % --- 计算 8 大代谢通路分层指标 ---
+            % Compute metrics for each of the eight pathways
             if metB.n_cov >= 3 && metG.n_cov >= 3
                 for w = 1:nPW
                     pwEnz = modelPwSets{w};
@@ -203,7 +203,7 @@ for s = 1:2
 
                     pwRow = pwRow + 1;
                     if pwRow > size(R_pw, 1)
-                        R_pw(end+10000, 1) = {[]}; % 动态扩容
+                        R_pw(end+10000, 1) = {[]}; % Expand the buffer as needed
                     end
                     R_pw(pwRow, :) = { ...
                         string(sp), string(methodGroup), string(baseName), string(cond), pathwayList(w), ...
@@ -218,7 +218,7 @@ for s = 1:2
     end
 end
 
-%% 4. 整理逐条件配对表 & 全细胞/通路汇总表
+%% 4. Prepare paired observations and whole-cell and pathway summaries
 condCols = { ...
     'Species', 'MethodGroup', 'ModelBase', 'Condition', 'MuExp', ...
     'Feasible_Before', 'Feasible_After', ...
@@ -231,15 +231,15 @@ condCols = { ...
     'Ext15_Before', 'Ext15_After', 'Ext20_Before', 'Ext20_After'};
 
 assert(~isempty(R_cond), 'ProteomeAudit:NoModelPairs', ...
-    '没有可导出的模型/条件配对结果。');
+    'No model and condition pairs to export.');
 T_cond  = cell2table(R_cond, 'VariableNames', condCols);
 T_valid = T_cond(T_cond.Feasible_Before == 1 & T_cond.Feasible_After == 1, :);
 
-% 全细胞汇总：按 MethodGroup 与 ModelBase（直接对比 Before vs After GAUKS）
+% Summarize paired whole-cell changes by MethodGroup and ModelBase
 T_sumMethod = buildSummaryTable(T_valid, {'Species', 'MethodGroup'}, nonInfMargin, nBoot);
 T_sumModel  = buildSummaryTable(T_valid, {'Species', 'ModelBase'}, nonInfMargin, nBoot);
 
-% 8 大通路分层汇总
+% Summarize the eight pathways
 pwCols = { ...
     'Species', 'MethodGroup', 'ModelBase', 'Condition', 'Pathway', ...
     'Cov_Before', 'Cov_After', ...
@@ -255,7 +255,7 @@ else
     T_pw = table(); T_sumPW = table(); T_sumMethodPW = table();
 end
 if isfile(outFile), delete(outFile); end
-%% 5. 导出至 Excel 工作簿
+%% 5. Export the Excel workbook
 writetable(T_cond, outFile, 'Sheet', 'PerCondition_Paired');
 if ~isempty(T_sumMethod),   writetable(T_sumMethod,   outFile, 'Sheet', 'Summary_ByMethod'); end
 if ~isempty(T_sumModel),    writetable(T_sumModel,    outFile, 'Sheet', 'Summary_ByModel'); end
@@ -263,37 +263,37 @@ if ~isempty(T_sumPW),       writetable(T_sumPW,       outFile, 'Sheet', 'Summary
 if ~isempty(T_sumMethodPW), writetable(T_sumMethodPW, outFile, 'Sheet', 'Summary_ByMethodPathway'); end
 if ~isempty(T_pw),          writetable(T_pw,          outFile, 'Sheet', 'PerCondition_Pathway'); end
 
-fprintf('\n全部计算完成！结果已保存至:\n  %s\n', outFile);
+fprintf('\nResults saved to:\n  %s\n', outFile);
 if ~isempty(T_sumMethod)
-    fprintf('\n--- 全细胞汇总 (Before vs After GAUKS) ---\n');
+    fprintf('\n--- Whole-cell summary (before vs after GAUKS) ---\n');
     disp(T_sumMethod(:, {'Species', 'MethodGroup', 'N_Pairs', ...
         'Med_PCC_Before', 'Med_PCC_After', 'Wilcoxon_p_PCC', 'NonInferior_Pct'}));
 end
 if ~isempty(T_sumPW)
-    fprintf('\n--- 8 大代谢通路分层汇总 (Before vs After GAUKS) ---\n');
+    fprintf('\n--- Summary by pathway (before vs after GAUKS) ---\n');
     disp(T_sumPW(:, {'Species', 'Pathway', 'N_Pairs', 'Med_Cov_After', ...
         'Med_PCC_Before', 'Med_PCC_After', 'Delta_PCC_95CI', 'Wilcoxon_p_PCC'}));
 end
 
 
 %% =========================================================================
-%  局部辅助函数
+% Local helper functions
 %% =========================================================================
 
 function pwSets = loadOrFetchPathwaySets(cacheFile, orgCode, pathwayList)
-% 优先读取本地 <Species>_8pathways.tsv；若不存在则自动从 KEGG REST API 拉取并缓存
+% Use the local species mapping when available and cache any KEGG response
 nPW = numel(pathwayList);
 pwSets = repmat({strings(0,1)}, nPW, 1);
 
 if ~isfile(cacheFile)
-    fprintf('  未检测到本地通路映射表，正在从 KEGG (%s) 自动拉取...\n', orgCode);
+    fprintf('  No local pathway mapping. Retrieving KEGG data for %s...\n', orgCode);
     try
         tbl = fetchKegg8Pathways(orgCode, pathwayList);
         writetable(tbl, cacheFile, 'FileType', 'text', 'Delimiter', '\t');
-        fprintf('  已缓存至: %s (%d 条映射)\n', cacheFile, height(tbl));
+        fprintf('  Cached %s (%d mappings)\n', cacheFile, height(tbl));
     catch ME
         warning('ProteomeAudit:KEGGFetchFailed', ...
-            'KEGG 在线拉取失败 (%s)。请先离线生成 %s 后重跑。', ME.message, cacheFile);
+            'KEGG request failed (%s). Provide the local mapping file %s and retry.', ME.message, cacheFile);
         return;
     end
 else
@@ -311,7 +311,7 @@ end
 end
 
 function tbl = fetchKegg8Pathways(orgCode, pathwayList)
-% 通过 KEGG REST API 构建 UniProt -> 8 大代谢通路映射表
+% Map UniProt identifiers to the eight pathways through KEGG REST
 rules = { ...
     ["00010"]; ...
     ["00020", "00630"]; ...
@@ -328,7 +328,7 @@ rules = { ...
 
 wopt = weboptions('Timeout', 60, 'ContentType', 'text');
 
-% 1. 拉取 UniProt <-> KEGG Gene 映射
+% 1. Retrieve UniProt to KEGG gene mappings
 txtConv = webread(sprintf('https://rest.kegg.jp/conv/%s/uniprot', orgCode), wopt);
 linesConv = splitlines(strtrim(string(txtConv)));
 kg2up = containers.Map('KeyType', 'char', 'ValueType', 'any');
@@ -349,7 +349,7 @@ for i = 1:numel(linesConv)
     end
 end
 
-% 2. 拉取 KEGG Gene <-> KEGG Pathway 映射
+% 2. Retrieve KEGG gene to pathway mappings
 txtLink = webread(sprintf('https://rest.kegg.jp/link/pathway/%s', orgCode), wopt);
 linesLink = splitlines(strtrim(string(txtLink)));
 prefix = "path:" + string(orgCode);
@@ -381,12 +381,12 @@ tbl = unique(table(upList, pwList, 'VariableNames', {'UniProt', 'Pathway'}));
 end
 
 function transEnz = findBoundaryTransportEnzymes(model)
-% 识别模型中催化胞外代谢物跨膜转运反应的酶，补全 "Substrate Transport & Boundary"
+% Identify transport enzymes for the Substrate Transport and Boundary group
 transEnz = strings(0, 1);
 mets = string(model.mets(:));
 rxns = string(model.rxns(:));
 
-% 识别胞外代谢物（排除 prot_* 伪代谢物）
+% Identify extracellular metabolites and exclude prot_* placeholders
 isExtMet = (endsWith(mets, "_e") | endsWith(mets, "[e]")) & ~startsWith(mets, "prot_");
 if isfield(model, 'comps') && isfield(model, 'metComps')
     eCompIdx = find(strcmpi(string(model.comps), "e"), 1);
@@ -396,14 +396,14 @@ if isfield(model, 'comps') && isfield(model, 'metComps')
 end
 if ~any(isExtMet), return; end
 
-% 找出涉及胞外代谢物的非交换、非 GAUKS 拆分反应
+% Exclude exchange and split GAUKS reactions involving extracellular metabolites
 nonZeroPerRxn = sum(model.S ~= 0, 1)';
 touchesExt = any(model.S(isExtMet, :) ~= 0, 1)';
 isTransRxn = touchesExt & (nonZeroPerRxn >= 2) & ...
              ~endsWith(rxns, "_basal") & ~endsWith(rxns, "_extended");
 if ~any(isTransRxn), return; end
 
-% 分支 A: integrated 模式（通过 prot_<UniProt> 伪代谢物直接关联）
+% Integrated models use prot_<UniProt> placeholders
 isProtMet = startsWith(mets, "prot_") & (mets ~= "prot_pool");
 if any(isProtMet)
     hitProt = any(model.S(isProtMet, isTransRxn) ~= 0, 2);
@@ -411,7 +411,7 @@ if any(isProtMet)
     transEnz = unique(erase(protNames(hitProt), "prot_"));
 elseif isfield(model, 'enzymeConstraints') && isfield(model.enzymeConstraints, 'rxnEnzMat') ...
         && isfield(model.enzymeConstraints, 'rxns') && isfield(model.enzymeConstraints, 'enzymes')
-    % 分支 B: basic / isozyme 模式
+    % Basic and isozyme models
     transRxnNames = rxns(isTransRxn);
     ecRxns = string(model.enzymeConstraints.rxns(:));
     hitR = ismember(ecRxns, transRxnNames);
@@ -423,17 +423,17 @@ end
 end
 
 function grTbl = readGrowthRatesRobust(grPath)
-% 自动兼容无表头与有表头的 growth_rates.tsv
+% Read growth_rates.tsv with or without a header
 fid = fopen(grPath, 'r');
 assert(fid >= 0, 'ProteomeAudit:MissingGrowthRates', ...
-    '无法打开生长率文件: %s', grPath);
+    'Cannot open the growth rate file: %s', grPath);
 firstLine = fgetl(fid);
 fclose(fid);
 assert(ischar(firstLine), 'ProteomeAudit:EmptyGrowthRates', ...
-    '生长率文件为空: %s', grPath);
+    'Empty growth rate file: %s', grPath);
 parts = strsplit(strtrim(firstLine), sprintf('\t'));
 assert(numel(parts) >= 2, 'ProteomeAudit:InvalidGrowthRates', ...
-    'growth_rates.tsv 至少需要两列: %s', grPath);
+    'Expected at least two columns in growth_rates.tsv: %s', grPath);
 hasHeader = isnan(str2double(parts{2}));
 
 if hasHeader
@@ -450,7 +450,7 @@ grTbl = table(strtrim(string(raw{:, 1})), double(raw{:, 2}), ...
 end
 
 function grp = classifyMethod(baseName)
-% 自动区分 GECKO / ECMpy / PRESTO / ABC / SA 等方法来源
+% Identify the source method, including GECKO, ECMpy, PRESTO, ABC and SA
 s = upper(string(baseName));
 if contains(s, "PRESTO")
     grp = "PRESTO";
@@ -478,24 +478,24 @@ end
 
 function [isOK, protIDs, protAbund] = solveMinProtPool( ...
     model, bioIdx, poolRxnIdx, muExp, csRxns, csVals, uptakeCap, isGauksModel)
-% 适配 ECOMAP integrated 模式 (usage_prot_*) 与 basic/isozyme 模式 (如 eciML1515 GECKO):
-%   - prot_pool_exchange    : 负向通量 (lb=-Pbudget, ub=0)
-%   - GAUKS 总闸门 + 分支   : 允许吸收时同步打开 idStd 与 _extended (保持 _basal U_min 与 _extended ub=0)
+% Handle integrated usage_prot_* and basic or isozyme models
+% prot_pool_exchange uses a negative flux with a zero upper bound
+% Keep the GAUKS gate consistent with its uptake branches
 
 isOK = false; protIDs = strings(0,1); protAbund = [];
 m = model;
 rxnNames = string(m.rxns);
 
-% 1. 放开所有单个酶消耗反应下界 (usage_prot_* 为负向通量，保持 ub=0)
+% 1. Individual enzyme usage bounds for negative usage_prot_* fluxes
 isUsage = startsWith(rxnNames, "usage_prot_") & ~contains(rxnNames, "prot_pool");
 if any(isUsage)
     m.lb(isUsage) = min(m.lb(isUsage), -uptakeCap);
     m.ub(isUsage) = 0;
 end
 
-% 2. 放开总蛋白池约束 (负向吸收放开 lb，保持 ub=0)
+% 2. Total protein pool bounds for negative uptake
 isNegPool = (m.lb(poolRxnIdx) < 0) && (m.ub(poolRxnIdx) <= 0);
-origPoolLB = abs(m.lb(poolRxnIdx)); % 用于自动判断单位是 mg/gDW 还是 g/gDW
+origPoolLB = abs(m.lb(poolRxnIdx)); % Distinguish mg/gDW from g/gDW
 if isNegPool
     m.lb(poolRxnIdx) = min(m.lb(poolRxnIdx), -max(uptakeCap, 1e5));
     m.ub(poolRxnIdx) = 0;
@@ -503,11 +503,11 @@ else
     m.ub(poolRxnIdx) = max(m.ub(poolRxnIdx), max(uptakeCap, 1e5));
 end
 
-% 3. 根据 csource.tsv 设置单/多底物边界（同步开关总闸门 idStd，严格保护 GAUKS _basal 与 _extended）
+% 3. Read substrate availability from csource.tsv and preserve branch bounds
 for k = 1:numel(csRxns)
     rBase = csRxns(k);
     val   = csVals(k);
-    allowUptake = (val < 0); % csource 表中负值表示该条件培养基提供该底物
+    allowUptake = (val < 0); % Negative values indicate that the medium supplies this substrate
 
     idStd = find(rxnNames == rBase, 1);
     idRev = find(rxnNames == rBase + "_REV", 1);
@@ -515,15 +515,15 @@ for k = 1:numel(csRxns)
     idExt = find(rxnNames == rBase + "_extended" | rxnNames == rBase + "_REV_extended", 1);
 
     if isGauksModel && (~isempty(idBas) || ~isempty(idExt))
-        % GAUKS 模型：必须同步开关总闸门 idStd，同时保护 _basal 的 U_min 与 _extended 单向性
+        % Keep the GAUKS gate and its branches consistent with the medium
         if allowUptake
-            if ~isempty(idStd), m.lb(idStd) = -uptakeCap; end % 打开总闸门供应 *_v
+            if ~isempty(idStd), m.lb(idStd) = -uptakeCap; end % Open the supply gate
             if ~isempty(idExt)
                 m.lb(idExt) = -uptakeCap;
                 m.ub(idExt) = 0;
             end
         else
-            if ~isempty(idStd), m.lb(idStd) = 0; end          % 关闭总闸门
+            if ~isempty(idStd), m.lb(idStd) = 0; end          % Close the supply gate
             if ~isempty(idBas), m.lb(idBas) = 0; end
             if ~isempty(idExt)
                 m.lb(idExt) = 0;
@@ -541,16 +541,16 @@ for k = 1:numel(csRxns)
     end
 end
 
-% 4. 固定实验生长率 v_bio = mu_exp
+% 4. Match the experimental growth rate
 m.lb(bioIdx) = muExp;
 m.ub(bioIdx) = muExp;
 
-% 5. 目标函数：最小化总蛋白池消耗 (RAVEN solveLP 始终最大化 c'*v)
+% 5. Protein pool objective under the RAVEN maximization convention
 m.c(:) = 0;
 if isNegPool
-    m.c(poolRxnIdx) = 1;  % 最大化负通量 = 绝对值最小化（最省蛋白）
+    m.c(poolRxnIdx) = 1;  % A negative flux approaches zero as its magnitude decreases
 else
-    m.c(poolRxnIdx) = -1; % 最大化负值 = 正通量最小化
+    m.c(poolRxnIdx) = -1; % Reverse the sign for positive flux
 end
 sol = solveLP(m, 0);
 
@@ -559,11 +559,11 @@ if isempty(sol) || sol.stat ~= 1 || isempty(sol.x)
 end
 isOK = true;
 
-% 6. 提取预测蛋白丰度并统一换算到 mmol/gDW
-isMgUnit = (origPoolLB > 5); % >5 说明蛋白池单位是 mg/gDW，否则为 g/gDW
+% 6. Report predicted protein abundances in mmol/gDW
+isMgUnit = (origPoolLB > 5); % Infer the mass unit from the original pool bound
 
 if any(isUsage)
-    % --- 分支 A: integrated 模式 (显式 usage_prot_<UniProtID>) ---
+    % Integrated models with explicit usage_prot_<UniProtID> reactions
     selIdx   = find(isUsage);
     rawFlux  = abs(sol.x(selIdx));
     selNames = rxnNames(selIdx);
@@ -584,7 +584,7 @@ if any(isUsage)
 
 elseif isfield(m, 'enzymeConstraints') && isfield(m.enzymeConstraints, 'rxnEnzMat') ...
         && isfield(m.enzymeConstraints, 'enzymes') && isfield(m.enzymeConstraints, 'mw')
-    % --- 分支 B: basic / isozyme 模式 (如 eciML1515 GECKO)，由反应蛋白消耗反算 ---
+    % Basic and isozyme models use reaction-level protein consumption
     poolMetIdx = find(strcmp(m.mets, 'prot_pool'), 1);
     if isempty(poolMetIdx), return; end
 
@@ -614,7 +614,7 @@ end
 end
 
 function scale = getUnitScale(isMgUnit, medMW)
-% 将 (mg/gDW 或 g/gDW) / (Da 或 kDa) 统一换算到 mmol/gDW 所需的系数
+% Convert protein mass and molecular weight units to mmol/gDW
 if isMgUnit
     if medMW > 500
         scale = 1;     % mg/gDW / Da = mmol/gDW
@@ -631,11 +631,11 @@ end
 end
 
 function met = computeProteomeMetrics(predIDs, predVals, expIDs, expVals, prestoSet1_IDs)
-% 全细胞指标：EnzymeTuning/PARROT 交集口径 + PRESTO Set(i)/Set(ii) 口径
+% Whole-cell metrics for the EnzymeTuning/PARROT intersection and both PRESTO sets
 met = struct('n_cov', 0, 'r', NaN, 'rho_inter', NaN, 'rho_set1', NaN, ...
              'rho_set2', NaN, 'rmdse', NaN, 'ext15', NaN, 'ext20', NaN);
 
-% 1. 常规非零交集口径 (E_pred > 0 且 E_exp > 0)
+% 1. Intersection of positive predictions and observations
 [~, iP, iE] = intersect(predIDs, expIDs, 'stable');
 pSub = predVals(iP);
 eSub = expVals(iE);
@@ -653,7 +653,7 @@ if met.n_cov >= 3
     met.ext20     = sum(abs(diffLog) > 2.0);
 end
 
-% 2. PRESTO Set (i): 所有条件均被测出的共有酶
+% 2. PRESTO Set 1 includes enzymes measured in all conditions
 [~, iP1, iE1] = intersect(predIDs, prestoSet1_IDs, 'stable');
 if numel(iP1) >= 3
     [~, locE1] = ismember(prestoSet1_IDs(iE1), expIDs);
@@ -665,7 +665,7 @@ if numel(iP1) >= 3
     end
 end
 
-% 3. PRESTO Set (ii): 模型注释的全部酶，未测出的实测值补 0
+% 3. PRESTO Set 2 includes all annotated enzymes and treats missing measurements as zero
 e2 = zeros(numel(predIDs), 1);
 [tf, loc] = ismember(predIDs, expIDs);
 matchedExp = expVals(loc(tf));
@@ -677,7 +677,7 @@ end
 end
 
 function subMet = computeSubsetMetrics(predIDs, predVals, expIDs, expVals, subsetEnzIDs)
-% 计算指定代谢通路子集的 log10-PCC、Spearman 与 log10-RMdSE
+% Compute log10 Pearson, Spearman and log10 RMdSE for one pathway
 subMet = struct('n_cov', 0, 'r', NaN, 'rho', NaN, 'rmdse', NaN);
 
 inSub = ismember(predIDs, subsetEnzIDs);
@@ -703,7 +703,7 @@ end
 end
 
 function T_sum = buildSummaryTable(T_valid, groupVars, nonInfMargin, nBoot)
-% 按指定分组字段汇总 Before vs. After GAUKS 全量配对统计（不再区分 Active）
+% Summarize all paired changes by the requested fields without activation strata
 if isempty(T_valid)
     T_sum = table(); return;
 end
@@ -760,7 +760,7 @@ T_sum = cell2table(rows, 'VariableNames', { ...
 end
 
 function T_sumPW = buildPathwaySummaryTable(T_pw, groupVars, pathwayList, nonInfMargin, nBoot)
-% 汇总 8 大代谢通路在 GAUKS 前后的配对表现（直接支撑图 1c）
+% Summarize paired changes across the eight pathways
 if isempty(T_pw)
     T_sumPW = table(); return;
 end
@@ -812,7 +812,7 @@ T_sumPW = cell2table(rows, 'VariableNames', [groupVars, { ...
     'Med_Spearman_Before', 'Med_Spearman_After', 'Delta_Spearman_95CI', 'Wilcoxon_p_Spearman', ...
     'Med_RMdSE_Before', 'Med_RMdSE_After'}]);
 
-% 按标准 8 大通路顺序排序
+% Sort the pathways in standard order
 [~, pwOrd] = ismember(T_sumPW.Pathway, pathwayList);
 T_sumPW.pwOrd = pwOrd;
 if nG == 2

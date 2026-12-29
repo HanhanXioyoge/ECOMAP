@@ -1,248 +1,138 @@
 # ECOMAP
 
-ECOMAP (Enzyme-Constrained Metabolic Modeling and Multi-Omics Analysis Platform) is a MATLAB-centered framework for the reconstruction, calibration, analysis, and design of enzyme-constrained metabolic models. The repository provides a local web interface, MATLAB Live Script tutorials, and project data for yeast, *Escherichia coli*, *Corynebacterium glutamicum*, and human metabolic models.
+ECOMAP is a MATLAB platform for working with enzyme-constrained genome-scale metabolic models (ecGEMs). It includes a MATLAB API, project tutorials, a native reconstruction GUI and a local web interface. The repository also contains analysis scripts and numerical results for the companion manuscript.
+
+[Reconstruction](scripts/Reconstruction/README.md) · [Calibration](scripts/Calibration/README.md) · [Analysis](scripts/Analysis/README.md) · [Project tutorials](#project-tutorials) · [Manuscript data](#manuscript-data)
 
 ![ECOMAP workflow](images/ECOMAP_workflow.png)
 
-> The repository is currently transitioning from legacy organism directories at the repository root to project workspaces under `projects/`. This documentation describes the present working tree. Before using an existing project, verify that absolute paths in its parameter-management file refer to the local checkout.
+## Start in MATLAB
 
-## Scope and capabilities
-
-| Stage | Current implementation | Primary directory |
-| --- | --- | --- |
-| Reconstruction | GEM import and normalization; basic, isozyme, and integrated ecModel topologies; UniProt, EC, complex, and metabolite annotation; database and deep-learning kcat integration | `scripts/Reconstruction/` |
-| Calibration | Sensitivity-based tuning, multi-condition tuning, Bayesian calibration, GAUKS, PRESTO, sluice structures, and RMSE evaluation | `scripts/Calibration/` |
-| Analysis | ecFVA, kcat-distribution and RMSE visualization, and Live Scripts for fermentation and overflow metabolism; the web layer additionally exposes gene-knockout and protein-usage analyses | `scripts/Analysis/` |
-| Strain design | FSEOF, ecFSEOF, OptKnock, OptForce, OKO, and OKO+ | `scripts/StrainDesign/` |
-| Web application | Local FastAPI service, single-page client, MATLAB Engine bridge, project and job management, and Chinese/English localization | `scripts/web/` |
-
-Module-specific documentation is available for [reconstruction](scripts/Reconstruction/README.md), [calibration](scripts/Calibration/README.md), [analysis](scripts/Analysis/README.md), and the [MATLAB reconstruction GUI](scripts/GUI/README.md).
-
-## Repository organization
-
-```text
-ECOMAP/
-├── setup.m                         # Configures core MATLAB code and an optional project workspace
-├── ecomapWeb.m                     # Starts and manages the local web service
-├── scripts/
-│   ├── Reconstruction/             # ecModel reconstruction
-│   ├── Calibration/                # Parameter calibration, including Bayesian and PRESTO methods
-│   ├── Analysis/                   # Analysis and visualization
-│   ├── StrainDesign/               # Strain-design algorithms
-│   ├── ParameterManagement/        # Project initialization and parameter management
-│   ├── AnalyzeKcatMatches/         # kcat-match aggregation and evaluation
-│   ├── external_kcat_prediction/   # External predictors and OKO interval construction
-│   ├── utilities/                  # Model structures, I/O, and general utilities
-│   ├── GUI/                        # Native MATLAB reconstruction GUI
-│   └── web/                        # Web client, Python server, and MATLAB bridge
-├── projects/                       # Current project-workspace convention
-│   └── <project>/
-│       ├── project.json
-│       ├── <project>ParameterManagement.m
-│       ├── models/
-│       ├── reconstruction/
-│       ├── calibration/
-│       ├── analysis/
-│       └── design/
-├── tutorial/                       # Ten MATLAB Live Script tutorials
-├── eciML1515/ and ecYeast/         # Retained legacy project copies
-└── DLmode_evaluation/              # Deep-learning model evaluation data
-```
-
-The current `projects/` directory contains:
-
-- `ecYeast`: *Saccharomyces cerevisiae*
-- `eciML1515`: *Escherichia coli* iML1515
-- `eciCW773`: *Corynebacterium glutamicum* iCW773
-- `ecHuman`: human metabolic models
-
-## System requirements
-
-### MATLAB workflows
-
-- MATLAB. The native GUI reports a compatibility warning for releases earlier than R2024a.
-- RAVEN Toolbox and COBRA Toolbox available on the MATLAB path.
-- A functional LP/MILP/QP solver. The current PRESTO configuration and OKO/OKO+ implementation explicitly require Gurobi; other workflows may also invoke a solver through RAVEN or COBRA.
-- Parallel Computing Toolbox for the parallel implementation of `ecFVA` and selected calibration procedures. The web FVA bridge provides a serial fallback if the parallel implementation fails.
-- Network access when retrieving UniProt, Complex Portal, or remote metabolite annotations.
-- Docker Desktop only when containerized CatPred, DLKcat, or UniKP prediction is requested from the MATLAB GUI.
-
-### Web workflow
-
-- A local MATLAB installation with MATLAB Engine for Python support.
-- Python 3.9–3.12 is accepted by `ecomapWeb.m`. The current `scripts/web/server/requirements.txt` is written for Python 3.12 and pins `matlabengine==24.2.*`; the engine package must remain compatible with the installed MATLAB release.
-- Network access during initial virtual-environment creation and dependency installation.
-
-## Quick start: web interface
-
-Open MATLAB in the repository root and run:
+Open the folder containing [setup.m](setup.m) as the MATLAB current folder. Run the following commands to check the active installation and list the available projects.
 
 ```matlab
 setup
-ecomapWeb                 % Start the service and open the browser
+which setup -all
+which solveLP
+which initCobraToolbox
+which gurobi
 ```
 
-The service listens on `http://127.0.0.1:8000` by default and is accessible only from the local machine. Service-management commands are:
+The setup summary reports which functions MATLAB can find. Check that the paths point to the intended installations. Solver licenses, external services and project inputs require separate checks.
+
+| Interface | MATLAB command after setup | Scope |
+| --- | --- | --- |
+| Project tutorials | `setup('ecYeast')` | Adds the selected workspace to the MATLAB path |
+| Native GUI | `startGUI` | Opens **ECOMAP Reconstruction Tool** in the current session if the GUI files are present |
+| Local web app | `ecomapWeb('start')` | Starts a Python service and a separate MATLAB Engine session, then opens a browser |
+
+### Requirements
+
+| Component | When needed |
+| --- | --- |
+| MATLAB | The launchers were checked on Windows with MATLAB R2024b. The GUI warns on releases before R2024a. |
+| RAVEN, COBRA and a compatible solver | Model operations. The current PRESTO and OKO implementations expect Gurobi. |
+| Parallel Computing Toolbox | Direct parallel `ecFVA` and selected calibration routines |
+| Python and MATLAB Engine for Python | Web interface. The checked combination is Python 3.12.3 with MATLAB R2024b. |
+| Python scientific packages | Standalone figure and statistics scripts. See [Analysis](scripts/Analysis/README.md). |
+| Network access and Docker | Online annotations and container-based predictors, respectively. Predictor weights and images are separate dependencies. |
+
+## Project tutorials
+
+The 13 project Live Scripts are under `projects/<project>/tutorial/`. Select a project before opening a tutorial. For example, from the repository root run
 
 ```matlab
-ecomapWeb('status')
-ecomapWeb('log')
-ecomapWeb('restart')
-ecomapWeb('stop')
+setup('ecYeast')
+open(fullfile('projects', 'ecYeast', 'tutorial', 'ecYeast_analysis_tutorial.mlx'))
 ```
 
-At first launch, the bootstrapper searches for Python 3.9–3.12, creates `scripts/web/server/.venv/`, and installs the backend requirements. If automatic discovery fails, create `scripts/web/server/.ecomap-python`:
+| Project | Organism | Tutorials |
+| --- | --- | --- |
+| [eciML1515](projects/eciML1515/tutorial/) | *Escherichia coli* | Reconstruction, calibration, analysis and design |
+| [ecYeast](projects/ecYeast/tutorial/) | *Saccharomyces cerevisiae* | Reconstruction, calibration, analysis and design |
+| [eciCW773](projects/eciCW773/tutorial/) | *Corynebacterium glutamicum* | Reconstruction, calibration, analysis and [design](projects/eciCW773/tutorial/eciW773_design_tutorial.mlx) |
+| [ecHuman](projects/ecHuman/tutorial/ecHuman_tutorial.mlx) | *Homo sapiens* | Combined tutorial |
+
+`setup` configures shared code. `setup('<project>')` switches the project paths for this checkout. `setup('all')` adds every discovered project and can expose duplicate function names. Use `which functionName -all` to diagnose shadowing.
+
+### Moving or creating a workspace
+
+Each supplied workspace contains a project parameter file, `project.json` and stage directories. Check for absolute paths from a previous machine before running a Live Script. The MATLAB parameter manager caches the last loaded configuration. Pass the manager path explicitly when changing projects.
+
+```matlab
+root = fileparts(which('setup'));
+name = 'eciML1515';
+folder = fullfile(root, 'projects', name);
+manager = fullfile(folder, [name 'ParameterManagement.m']);
+params = ParameterManager.getParams(manager);
+disp(params.projectDir)
+disp(folder)
+```
+
+If the paths differ, update the project root in the manager and check the paths in `project.json`. Reload the manager after editing it. The [calibration guide](scripts/Calibration/README.md) documents additional data and output paths.
+
+To create a workspace, run `InitializeECOMAPproject('myEcProject', root)` with a new name. This command creates files and changes the MATLAB current folder. Return to the repository root with `cd(root)` before using examples with relative paths.
+
+## Native GUI
+
+Run `setup` from the repository root, then run `startGUI`. The [GUI guide](scripts/GUI/README.md) describes the nine screens and the directories created by the native app. The GUI operates independently of the Python web service.
+
+## Local web app
+
+The [launcher](ecomapWeb.m) looks for Python 3.9–3.12. The [backend requirements](scripts/web/server/requirements.txt) target Python 3.12 and MATLAB Engine 24.2. Use a compatible pair. First startup can install dependencies into `scripts/web/server/.venv/` and take longer while MATLAB Engine starts.
+
+If discovery fails, put the local interpreter path in `scripts/web/server/.ecomap-python`, for example
 
 ```ini
 python=C:\Path\To\Python312\python.exe
-version=3.12.0
-type=python.org
 ```
 
-A bare absolute path to either the Python executable or its installation directory is also accepted. The configuration file, virtual environment, uploads, PID file, and logs are host-specific runtime artifacts and should not be committed.
-
-The backend maintains one MATLAB Engine instance and serializes MATLAB calls. Consequently, multiple long-running jobs are not executed concurrently within a single backend process.
-
-## Quick start: direct MATLAB use
-
-### 1. Initialize the MATLAB path
+Keep virtual environments, interpreter paths, logs, PID files and uploads local to each machine. A copied environment may still reference the previous Python and MATLAB installations.
 
 ```matlab
-cd('C:\path\to\ECOMAP')
-setup
-```
-
-`setup` adds the repository root and only the MATLAB-bearing directories under `scripts/`; runtime folders, uploads, caches, model data, and web assets are excluded. Project workspaces are discovered automatically but are not added by default, which prevents same-named project helpers from shadowing one another. Select a project when its local scripts or tutorials are needed:
-
-```matlab
-setup('ecYeast')   % Configure the core plus projects/ecYeast
-setup('all')       % Optional: configure every discovered project
-```
-
-Calling `setup` again replaces only this checkout's existing path entries, so switching projects does not disturb external RAVEN, COBRA, or solver paths. Passing the full parameter-manager path to `ParameterManager` remains supported without selecting a project.
-
-### 2. Load project parameters and a model
-
-```matlab
-root = fileparts(which('setup'));
-manager = fullfile(root, 'projects', 'eciML1515', ...
-    'eciML1515ParameterManagement.m');
-params = ParameterManager.getParams(manager);
-
-% Existing files may retain absolute paths from the originating computer.
-params.projectDir        = fullfile(root, 'projects', 'eciML1515');
-params.path              = params.projectDir;
-params.projectJson       = fullfile(params.projectDir, 'project.json');
-params.parameterManager  = manager;
-params.modelsDir         = fullfile(params.projectDir, 'models');
-params.reconstructionDir = fullfile(params.projectDir, 'reconstruction');
-params.calibrationDir    = fullfile(params.projectDir, 'calibration');
-params.analysisDir       = fullfile(params.projectDir, 'analysis');
-params.designDir         = fullfile(params.projectDir, 'design');
-
-model = loadModel(params.InitialModel, params.modeltype, ...
-    params.modelsDir, params);
-```
-
-The reconstruction `loadModel` entry point currently supports `.xml`, `.json`, `.yml`, and `.yaml`. MATLAB `.mat` models are handled by the strain-design loader and selected web workflows, not by this reconstruction entry point.
-
-### 3. Create a project
-
-```matlab
-root = fileparts(which('setup'));
-InitializeECOMAPproject('myEcProject', root)
-```
-
-This command creates `projects/myEcProject/`, the five stage directories, a parameter-management file, and `project.json`, and then changes the MATLAB working directory to the new project. Before reconstruction, define the input model, model type, organism metadata, protein-pool parameters, carbon-source exchange reaction, and biomass reaction.
-
-Several calibration functions require two fields that the current parameter template does not define automatically. Add them before calling those functions:
-
-```matlab
-params.dataDir   = fullfile(params.calibrationDir, 'data');
-params.outputDir = params.analysisDir;
-```
-
-Place the experimental data in the corresponding directory. Detailed requirements are given in the [calibration documentation](scripts/Calibration/README.md).
-
-## Model lifecycle
-
-```text
-GEM or external ecGEM
-        │
-        ▼
-Import and normalization → ecModel topologies → annotation and kcat → merge and growth validation
-        │
-        ▼
-Sensitivity / Bayesian / GAUKS / PRESTO calibration
-        │
-        ├──► ecFVA, knockout analysis, protein-usage analysis, and visualization
-        │
-        └──► FSEOF / OptKnock / OptForce / OKO / OKO+
-```
-
-Web-managed and standardized workflows store artifacts under `models/`, `reconstruction/`, `calibration/`, `analysis/`, and `design/`. The web project page infers step status from files in these directories; moving stage artifacts may therefore invalidate the displayed state. Some direct MATLAB entry points use relative working directories. For example, `strainDesign` writes to `workspaces/` beneath the current directory unless its execution context is managed externally.
-
-## Tutorials
-
-The `tutorial/` directory currently contains:
-
-| Project | Reconstruction | Calibration | Analysis |
-| --- | --- | --- | --- |
-| ecYeast | `ecYeast_reconstruction_tutorial.mlx` | `ecYeast_calibration_tutorial.mlx` | `ecYeast_analysis_tutorial.mlx` |
-| eciML1515 | `eciML1515_reconstruction_tutorial.mlx` | `eciML1515_calibration_tutorial.mlx` | `eciML1515_analysis_tutorial.mlx` |
-| eciCW773 | `eciCW773_reconstruction_tutorial.mlx` | `eciCW773_calibration_tutorial.mlx` | `eciCW773_analysis_tutorial.mlx` |
-| ecHuman | `ecHuman_tutorial.mlx` | — | — |
-
-Run `setup`, open the required `.mlx` file in MATLAB, and execute its cells sequentially. Live Scripts are binary documents and may contain paths from the machine on which they were created; inspect and update such paths before execution.
-
-## Principal entry points
-
-| Module | MATLAB entry points | Web bridges |
-| --- | --- | --- |
-| Projects and models | `InitializeECOMAPproject`, `loadModel`, `convertecModel` | `mdpInitProject`, `mdpLoadModel`, `mdpConvertecModel` |
-| Annotation and kcat | `getECnumber`, `getMetinfo`, `getComplexdata`, `getPrediction`, `completeKcatMatch`, `mergeKcats` | `mdpAnnotate`, `mdpDlPredict`, `mdpKcatCompare`, `mdpKcatMerge`, `mdpGrowthPredict` |
-| Calibration | `sensitivityTuning`, `MulticonditionsensitivityTuning`, `bayesianTuning`, `GAUKS`, `PRESTO` | `mdpSensitivityTuning`, `mdpBayesian`, `mdpGauks`, `mdpPresto` |
-| Analysis | `ecFVA`, `plotEcFVA`, `plotMultiECDF_Log10`, `plotRMSEBar`, `plotSciPie` | `mdpEcFva`, `mdpKnockout`, `mdpProteinAnalysis` |
-| Strain design | `strainDesign` and the functions under `algorithms/` | `mdpRunFseof`, `mdpRunOptknock`, `mdpRunOptforce`, `mdpRunOko`, `mdpRunOkoPlus` |
-
-The authoritative registry of web-executable algorithms is `scripts/web/matlab/registry/algorithmRegistry.m`.
-
-## Troubleshooting
-
-### `ParameterManager is not set`
-
-Call `ParameterManager.getParams('<absolute parameter-manager path>')` before model operations and pass the returned `params` structure explicitly to downstream functions.
-
-### Models or data cannot be found after moving the repository
-
-Inspect `<project>ParameterManagement.m` and `project.json` for obsolete absolute paths. Direct MATLAB workflows primarily use the parameter-management file, whereas the web project manager scans `projects/<project>/project.json`.
-
-### The web application does not start
-
-```matlab
+ecomapWeb('start')
 ecomapWeb('status')
 ecomapWeb('log')
 ```
 
-Inspect `.web.log`, the Python version, MATLAB Engine compatibility, the RAVEN/COBRA paths, and solver licensing. If virtual-environment reconstruction fails repeatedly within five minutes, the launcher creates `.ecomap-rebuild-failed`. Resolve the dependency failure, remove this marker, and retry.
+The default address is [http://127.0.0.1:8000](http://127.0.0.1:8000). To select another port, run `setenv('ECOMAP_PORT','8765')` before startup. Use `ecomapWeb('stop')` or `ecomapWeb('restart')` only after checking that the configured port belongs to ECOMAP. The launcher can terminate a process occupying that port.
 
-### Solver failure or `err_gurobi_license`
+The backend serializes calls through one MATLAB Engine. English is the default language for a new browser profile. The EN and ZH dictionaries must contain identical keys at startup.
 
-Confirm that the Gurobi MATLAB interface is on the MATLAB path, the license is valid, and COBRA/RAVEN is configured to use an available solver. The current OKO and OKO+ implementation has no non-Gurobi fallback.
+**Known limitation.** The home page and project list can load even when the algorithm list fails. The current registry produced an array dimension mismatch in [algorithmRegistry.m](scripts/web/matlab/registry/algorithmRegistry.m) and HTTP 500 on `/api/algorithms` during a local check. The status command checks the service, not every operation.
 
-### External kcat prediction fails
+## Manuscript data
 
-Verify Docker availability, the required prediction image and model assets, and the separate dependencies listed in `scripts/external_kcat_prediction/requirements.txt`. These dependencies are distinct from the web-backend virtual environment.
+| Location | Contents |
+| --- | --- |
+| [DLmode_evaluation](DLmode_evaluation/) | Prediction benchmark inputs and evaluation notebooks |
+| [Overall_Analysis](projects/Overall_Analysis/) | Cross-project statistics, plot scripts and intermediate results |
+| `projects/<project>/models/` | Model files and audit records |
+| `projects/<project>/calibration/data/` | Project-specific experimental inputs, including separate test files where available |
 
-## Development conventions
+The companion workbooks are distributed separately from the source when absent from a checkout. Start with each workbook's README sheet.
 
-- Numerical methods should remain in MATLAB. The web layer invokes them through `mdp*.m` bridges rather than reimplementing the algorithms.
-- Bridges return the common `{ok, error_code, error_message, result}` JSON envelope documented in `scripts/web/matlab/bridge/CONTRACT.md`.
-- Chinese and English resources are stored in `scripts/web/matlab/i18n/zh.json` and `en.json`. The server verifies key parity at startup.
-- A new web algorithm normally requires a bridge, an `algorithmRegistry.m` entry, a front-end integration, and matching entries in both localization files.
+| Workbook | Contents |
+| --- | --- |
+| `Supplementary Data 1.xlsx` | Experimental records and kinetic data sources |
+| `Supplementary Data 2.xlsx` | Product-specific prediction summaries |
+| `Supplementary Data 3.xlsx` | Numerical source data for figures and supplementary analyses |
+| `Supplementary Data 4.xlsx` | Predictor benchmarks, stratified statistics and matched records |
+
+Recomputing statistics from saved tables checks only the downstream analysis. For a reproducibility report, identify the exact code revision, project files, software versions and data archive used. Some scripts write files in the current folder. Work on a copy to preserve archived results.
+
+## Source layout
+
+| Directory | Contents |
+| --- | --- |
+| [ParameterManagement](scripts/ParameterManagement/) | Workspace creation and parameter loading |
+| [Reconstruction](scripts/Reconstruction/) | Model import, topology, annotation and kinetic data integration |
+| [Calibration](scripts/Calibration/) | Calibration routines and error metrics |
+| [Analysis](scripts/Analysis/) | Flux variability, plotting and Live Scripts |
+| [StrainDesign](scripts/StrainDesign/) | Design algorithms and dispatch functions |
+| [web](scripts/web/) | Browser client, FastAPI server and MATLAB bridges |
+| [utilities](scripts/utilities/) | Shared model structures and file utilities |
 
 ## License and citation
 
-ECOMAP is distributed under the [MIT License](LICENSE.md). Copyright (c) 2026 ECOMAP contributors.
-
-The repository does not currently provide a formal publication or DOI. Citation guidance should follow a subsequent release from the project maintainers.
+See [LICENSE.md](LICENSE.md) for the MIT license. Check the terms for third-party models, datasets and software separately. Cite the specific release or commit used for an analysis and the corresponding data archive when available.

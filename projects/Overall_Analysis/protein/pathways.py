@@ -44,7 +44,7 @@ def build_kegg_map(org_code, out_tsv):
 
     df = pd.DataFrame(sorted(rows), columns=["UniProt", "Pathway"])
     df.to_csv(out_tsv, sep="\t", index=False)
-    print(f"{out_tsv} 生成完成，共 {df['UniProt'].nunique()} 个蛋白，各通路分布：")
+    print(f"Saved {out_tsv} with {df['UniProt'].nunique()} proteins. Counts by pathway:")
     print(df["Pathway"].value_counts(), "\n")
 
 build_kegg_map("eco", "eciML1515_8pathways.tsv")

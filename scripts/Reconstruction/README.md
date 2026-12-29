@@ -1,8 +1,20 @@
-# ECOMAP Reconstruction Module
+# Model reconstruction
 
-This module normalizes conventional GEMs or external ecGEMs into the ECOMAP model representation and supports enzyme-constraint topology construction, protein and metabolite annotation, kcat prediction and matching, and model export. The numerical routines invoked by the web reconstruction workflow are also located in this directory.
+Use [loadModel.m](loadModel.m) to import an exchange-format model. Use MATLAB's `load` for an existing MAT workspace. The functions in this folder handle model normalization, enzyme constraints, annotations and kinetic data.
 
-Return to the [project overview](../../README.md).
+[Project overview](../../README.md) · [Calibration](../Calibration/README.md) · [Analysis](../Analysis/README.md)
+
+## Find the right files
+
+| Location under `projects/<project>/` | Contents |
+| --- | --- |
+| `<project>ParameterManagement.m` | MATLAB parameters and paths |
+| `project.json` | Project metadata used by the web app |
+| `models/` | Input models and saved model structures |
+| `reconstruction/` | Annotation files and prediction tables for the project workflow |
+| `tutorial/` | Project-specific Live Scripts, including the [yeast reconstruction tutorial](../../projects/ecYeast/tutorial/ecYeast_reconstruction_tutorial.mlx) |
+
+The optional native GUI creates its own `data/` directory. Check the project manager before assuming that the GUI and project scripts read the same cache.
 
 ## Supported inputs and outputs
 
@@ -37,11 +49,14 @@ For conventional GEM conversion, `convertecModel` expects `model.type == 'TRADIT
 - UniProt, Complex Portal, PubChem, ChEBI, and MetaNetX retrieval requires network access unless a local cache is available.
 - CatPred, DLKcat, and UniKP have independent Docker, model-asset, and Python requirements under `scripts/external_kcat_prediction/`.
 
-## Recommended workflow
+## MATLAB interfaces
 
 ### 1. Load project parameters
 
+From the repository root, inspect the paths for one workspace. The local assignments below apply to this MATLAB variable only. Passing the manager filename again reloads the values from disk.
+
 ```matlab
+setup
 root = fileparts(which('setup'));
 manager = fullfile(root, 'projects', 'eciML1515', ...
     'eciML1515ParameterManagement.m');
@@ -55,6 +70,7 @@ params.parameterManager  = manager;
 params.modelsDir         = fullfile(params.projectDir, 'models');
 params.reconstructionDir = fullfile(params.projectDir, 'reconstruction');
 params.analysisDir       = fullfile(params.projectDir, 'analysis');
+assert(isfile(fullfile(params.modelsDir, params.InitialModel)))
 ```
 
 At minimum, verify the following parameters:
@@ -117,7 +133,7 @@ Prediction CSV files are normally stored under `reconstruction/kcatData/`. `getP
 
 ### 6. Save model artifacts
 
-Use `scripts/utilities/saveModel.m` to export model structures. Store the three topologies in the project `models/` directory and use names recognized by the web project-state scanner:
+Use `scripts/utilities/saveModel.m` to export model structures. The following filenames illustrate the usual naming convention in `models/`. Some workspaces use a different model stem, such as `ecYeast9`. Check the actual files before constructing a filename.
 
 ```text
 <project>-basic.mat
@@ -126,6 +142,8 @@ Use `scripts/utilities/saveModel.m` to export model structures. Store the three 
 ```
 
 ## Web reconstruction sequence
+
+The table below identifies the bridge functions used by the client. Check the [web interface status](../../README.md#local-web-app) for known limitations.
 
 The web project page infers reconstruction status from the following sequence and its artifacts:
 

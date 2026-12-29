@@ -212,7 +212,7 @@ export function showHome() {
     // The #home-view markup lives statically in index.html; do NOT clear it.
     // Just unmount any track view that may have replaced it via switchTrack.
   }
-  // Deactivate every track item; activate the "主页" item if present.
+  // Select Home and clear the active track.
   for (const btn of document.querySelectorAll('.topnav-item')) {
     btn.classList.toggle('is-active', btn.dataset.track === '');
   }
@@ -240,7 +240,7 @@ export function showProjects() {
 }
 
 export function bindLang() {
-  // New segmented pill [EN | 中]. Two buttons share state via getLang().
+  // Keep the EN and ZH buttons in sync with getLang().
   const en = document.getElementById('lang-en');
   const zh = document.getElementById('lang-zh');
   if (!en || !zh) return;

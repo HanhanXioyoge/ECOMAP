@@ -10,7 +10,7 @@ function [kcatOrig, kcatCorr, protIDs, reportTable] = findKcatCorrections_ECOMAP
 % Input
 %   origModel   : ecModel before PRESTO correction (with enzymeConstraints)
 %   corrModel   : ecModel after PRESTO correction
-%   enzMetPfx   : (optional) prefix like 'prot_' if you想在 PROTEIN ID 中保留/去掉
+% enzMetPfx   : Optional prefix such as 'prot_' in protein identifiers.
 %
 % Output
 %   kcatOrig    : vector of original kcat values (only those that increased)

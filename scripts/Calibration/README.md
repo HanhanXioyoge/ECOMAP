@@ -1,8 +1,10 @@
-# ECOMAP Calibration Module
+# Calibration inputs, outputs and checkpoints
 
 This module calibrates enzyme-constrained models against growth, uptake and secretion fluxes, absolute proteomics measurements, and optional 13C flux data. The current implementation includes local and multi-condition sensitivity tuning, Bayesian calibration, GAUKS, PRESTO, and the sluice-parameter representation.
 
-Return to the [project overview](../../README.md).
+[Project overview](../../README.md) · [Model import](../Reconstruction/README.md) · [Analysis and figure sources](../Analysis/README.md)
+
+The [project tutorials](../../README.md#project-tutorials) contain organism-specific examples. The sections below describe the input files and method interfaces. Use the matching tutorial to identify the settings for a particular project.
 
 ## Methods
 
@@ -44,7 +46,7 @@ params.dataDir        = fullfile(params.calibrationDir, 'data');
 params.outputDir      = params.analysisDir;
 ```
 
-`bayesianTuning`, `calculateCalibrationRMSE`, `adjustKcatForAbsorptionReactions`, and PRESTO helper functions read `params.dataDir`. `GAUKS` and `MulticonditionsensitivityTuning` currently read `params.calibrationDir/data/UnconstrainedMaxGrowth.tsv` directly. The directory convention above therefore provides a consistent arrangement for all methods.
+`bayesianTuning`, `GAUKS` and `MulticonditionsensitivityTuning` read from `calibrationDir/data/`. `calculateCalibrationRMSE` defaults to `dataDir` when no base path is supplied. Some other helpers also read `dataDir` or `outputDir`. Passing an edited `params` structure to a function leaves the cached manager unchanged.
 
 ## Data organization and formats
 
@@ -52,8 +54,10 @@ params.outputDir      = params.analysisDir;
 projects/<project>/calibration/
 ├── data/
 │   ├── BayesianGrowthRates.tsv
+│   ├── test_BayesianGrowthRates.tsv  # Held-out records where available
 │   ├── UnconstrainedMaxGrowth.tsv
 │   ├── 13CFluxdata.tsv
+│   ├── test_13CFluxdata.tsv          # Held-out flux data where available
 │   ├── abs_proteomics.tsv
 │   ├── growth_rates.tsv
 │   ├── csource.tsv
@@ -63,7 +67,15 @@ projects/<project>/calibration/
 └── PRESTO_Results/             # PRESTO outputs
 ```
 
-No single calibration method requires every file in this list.
+The files available vary by project. The table below counts data rows in the supplied growth TSV files, excluding headers.
+
+| Project | `BayesianGrowthRates.tsv` | `test_BayesianGrowthRates.tsv` | Supplementary Data 1 |
+| --- | ---: | ---: | --- |
+| [eciML1515](../../projects/eciML1515/calibration/data/) | 54 | 14 | Data S1 |
+| [ecYeast](../../projects/ecYeast/calibration/data/) | 29 | 9 | Data S4 |
+| [eciCW773](../../projects/eciCW773/calibration/data/) | 13 | 4 | Data S8 |
+
+Data S4 labels 40 yeast records as training. Eleven have no reported uptake value. The constrained training TSV contains the remaining 29. Keep the record identifiers and split labels when comparing archived tables. Equal row counts alone cannot establish record-level agreement.
 
 ### `BayesianGrowthRates.tsv`
 
@@ -106,7 +118,7 @@ The loader retains a legacy-format fallback, but new projects should use the exp
 
 Condition identifiers and protein identifiers must be consistent across the PRESTO inputs.
 
-## Recommended execution sequence
+## Method reference
 
 ### 1. Prepare the model
 
@@ -140,28 +152,15 @@ The multi-condition procedure returns and, when configured, writes:
 
 ### 3. Bayesian calibration
 
-```matlab
-[modelBayes, finalKcats, initialKcats, rmseHistory, kcatHistory] = ...
-    bayesianTuning(ecModel, true, true, true, ...
-        true, 150, params.PRESTO.ncpu, 160, 0.2, [], params);
-```
+[bayesianTuning.m](Bayesian/bayesianTuning.m) accepts 14 arguments. The first ten cover the model, three dataset flags, checkpointing, iteration and sampling settings, and optional initial values. The final four arguments are `rmseMode`, `modelname`, `parameters` and `aggregationMode`. In particular, argument 11 is a mode string. Older calls that put the parameter structure there are incompatible.
 
-The three logical flags select constrained-growth data, unconstrained-growth data, and 13C data, respectively. State files are written to `params.outputDir` as `bayesianState_ABC_*.mat`; a subsequent run attempts to resume from the matching file. State files should not be reused after changing the input model, data, or sampling configuration.
+The default error mode is `flux`. The alternative is `carbon`. The two aggregation modes are `conditionWeighted` (JA, default) and `datasetEqual` (JB). These internal choices are distinct from the unweighted metrics reported by modality.
+
+When checkpointing is enabled, the function can resume from an existing file in `params.calibrationDir` or the optional `params.bayesianStateDir`. The filename follows `<modelname>_bayesianState_<modeTag>_<stateMode>_<aggregationMode>.mat`. Record the input revision alongside the checkpoint, since the name alone cannot identify a change in the source data.
 
 ### 4. GAUKS
 
-Construct the sluice representation before calibration:
-
-```matlab
-exchangeRxns = {'EX_glc__D_e', 'EX_malt_e'};
-[modelSluice, sluiceConfig] = ...
-    applySluiceStructure(ecModel, exchangeRxns, 'prot_pool');
-
-[modelAerobic, modelAnaerobic, summary] = GAUKS( ...
-    modelSluice, gem, params.bioRxn, true, params);
-```
-
-The five GAUKS arguments are the ecModel, conventional GEM, GEM biomass reaction, a logical flag enabling anaerobic conditions, and the parameter structure. Earlier three-argument examples are incompatible with the current signature.
+[GAUKS.m](GAUKS.m) returns aerobic and anaerobic model structures and a summary table. Its signature includes the model pair, GEM biomass identifier, anaerobic flag and parameters, followed by two optional arguments. The source header documents the representation it expects. See [Analysis](../Analysis/README.md) for the distinction between paired summaries and the figure statistics.
 
 ### 5. PRESTO
 
@@ -173,6 +172,8 @@ The low-level `PRESTO` function receives a model cell array, experimental growth
 - the protein prefixes in the ecModel agree with the PRESTO configuration.
 
 ## Web bridges
+
+See the [web interface status](../../README.md#local-web-app) for the current registry limitation.
 
 | Operation | Bridge | Optimization class |
 | --- | --- | --- |
@@ -201,7 +202,7 @@ Retain the column ordering of the supplied `UnconstrainedMaxGrowth.tsv` template
 
 ### Bayesian calibration resumes an obsolete run
 
-Inspect and relocate the relevant `bayesianState_ABC_*.mat` file. These files contain model-specific sampling state and should not be shared across models or datasets.
+Inspect and relocate the relevant `*_bayesianState_*.mat` file. These files contain model-specific sampling state and should not be shared across models or datasets.
 
 ### PRESTO or Gurobi fails
 

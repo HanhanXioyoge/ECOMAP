@@ -1,0 +1,3 @@
+combination,targetCount,directionalDose,observedProduction,observedFoldVsWT,additiveExpected,additiveFoldVsWT,nonAdditiveExcess,nonAdditiveExcessPercentWT,classification
+ASP1DC + MOHMT,2,6,0.105529840289473,2.00918029794719,0.090080096016141,1.71503295803695,0.0154497442733321,29.4147339910242,positive non-additivity
+All eight OKO targets,8,6,0.114037669248509,2.17116066554664,0.0941380596583136,1.79229243817332,0.0198996095901957,37.886822737332,positive non-additivity

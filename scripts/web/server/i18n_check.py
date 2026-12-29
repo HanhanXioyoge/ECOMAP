@@ -5,10 +5,8 @@ The ECOMAP web frontend renders its UI from flat ``scripts/web/matlab/i18n/{zh,e
 dictionaries. Both files must keep the same set of keys, otherwise some
 text will render as a raw i18n key on one side or the other.
 
-A missing key does NOT stop the application from running — the new design
-(B10) explicitly chooses the ``inherit + extend`` policy (沿用 + 补), so an
-entry may exist in one file but not the other for a transitional period.
-``assert_parity`` is meant to be invoked in CI / pre-merge to catch drift.
+The server calls ``assert_parity`` before binding its port. A missing key
+therefore prevents startup until both dictionaries agree.
 
 UTF-8 source; LF line endings.
 """

@@ -1,10 +1,25 @@
-# ECOMAP Analysis Module
+# Model analysis and figure sources
 
-This module provides flux-variability analysis for enzyme-constrained models, statistical visualization of kcat and RMSE results, and Live Scripts for fermentation and overflow-metabolism studies. The web analysis workflow additionally exposes gene-knockout and protein-usage aggregation through MATLAB bridges.
+Use the MATLAB functions here to inspect a model or plot numerical results. The manuscript figures also use project-specific scripts under [Overall_Analysis](../../projects/Overall_Analysis/). To check a reported number, start with the corresponding table and script below.
 
-Return to the [project overview](../../README.md).
+[Project overview](../../README.md) · [Calibration inputs](../Calibration/README.md)
 
-## Current contents
+## Manuscript results
+
+| Result | Folder under `projects/Overall_Analysis/` | Source or script |
+| --- | --- | --- |
+| Fig. 4 | [train_and_test](../../projects/Overall_Analysis/train_and_test/) | `Fig4__FluxJB.py` |
+| Fig. 5a–f and Fig. S11 | [GAUKS](../../projects/Overall_Analysis/GAUKS/) | `Q1.py` reads `GAUKS_Combined_Results.xlsx` and `GAUKS_Growth_Experiment_RMSE_Analysis.xlsx` |
+| Fig. 5g–h and Fig. S14 | [protein](../../projects/Overall_Analysis/protein/) | `run_Q3_clustered_stats.py` reads `GAUKS_Proteome_Audit.xlsx` and writes `Q3_Clustered_Stats_Summary.xlsx` |
+| Fig. 5i | [Calibration_structure](../../projects/Overall_Analysis/Calibration_structure/) | `plot_Fig5i_Order_Permutation.py` |
+| Flux variability and overflow figures | [fva_and_overflow_simulation](../../projects/Overall_Analysis/fva_and_overflow_simulation/) | `plot_ecoli_4figs.m` and `plot_yeast_4figs.m` |
+| Figs. S12–S13 | [flux_VS_carbon](../../projects/Overall_Analysis/flux_VS_carbon/) | `plot_Q2_revision_figures.py` prefers `Q2_raw_metrics.xlsx` when present and otherwise reads `Q2_raw_metrics.csv` |
+
+The Python statistics and plotting scripts use NumPy, pandas, SciPy, Matplotlib and Excel support such as openpyxl. Check each script's paths first. Run scripts with relative filenames from a copy of their own folder to avoid overwriting archived outputs. The web server environment has a different dependency list.
+
+For Fig. 5e–f, `Q1.py` plots existing confidence limits from `SpeciesSummary`. A star marks an active group whose 95% bootstrap interval excludes zero. Panels c and d use paired Wilcoxon tests. The proteomics summary uses experimental conditions as the resampling unit.
+
+## MATLAB files
 
 | File | Type | Purpose |
 | --- | --- | --- |
@@ -16,8 +31,6 @@ Return to the [project overview](../../README.md).
 | `chemostat_batch_simulation.mlx` | Live Script | Chemostat and batch-culture simulation |
 | `overflow_metabolism.mlx` | Live Script | Overflow-metabolism analysis |
 | `kcat_up.mlx` | Live Script | kcat adjustment and result inspection |
-
-Files referenced by earlier documentation—`assessProteinEfficiency.mlx`, `knockout_heatmap.m`, and `predict_plot.mlx`—are not present in this directory. Some corresponding capabilities now reside in web bridges or other scripts and cannot be invoked under those former filenames.
 
 ## Dependencies
 
@@ -39,15 +52,14 @@ Files referenced by earlier documentation—`assessProteinEfficiency.mlx`, `knoc
 
 The function consolidates reaction variants with `_REV` and `_EXP_n` suffixes and prevents enzyme-usage reactions from contaminating the final GEM-level mapping. The returned `minFlux` and `maxFlux` vectors are aligned with `gemModel.rxns`.
 
-### Minimal example
+### Example with the supplied iML1515 files
 
 ```matlab
 setup
 
 ecData = load('projects/eciML1515/models/eciML1515-integrated.mat');
 
-% Variable names are not uniform across all MAT files.
-fieldnames(ecData)
+ecModel = ecData.eciML1515_integrated;
 
 root = fileparts(which('setup'));
 manager = fullfile(root, 'projects', 'eciML1515', ...
@@ -55,13 +67,12 @@ manager = fullfile(root, 'projects', 'eciML1515', ...
 params = ParameterManager.getParams(manager);
 params.modelsDir = fullfile(root, 'projects', 'eciML1515', 'models');
 
-ecModel = ecData.ecModel;  % Replace with the actual variable name.
 gemModel = loadModel('iML1515.xml', 'TRADITION', params.modelsDir, params);
 [minFlux, maxFlux] = ecFVA(ecModel, gemModel);
 plotEcFVA(minFlux, maxFlux);
 ```
 
-The explicit `fieldnames` inspection is necessary because the repository does not enforce a single variable name across all `.mat` artifacts.
+Other MAT files may use different variable names. Check `whos('-file', filename)` before selecting a field.
 
 ### Multi-model comparison
 
@@ -112,6 +123,8 @@ out = plotRMSEBar( ...
 
 ## Web analysis interfaces
 
+These entries describe the MATLAB bridges. Check the [web interface status](../../README.md#local-web-app) before using the browser.
+
 The web analyses are not identical to the standalone functions in this directory:
 
 | Bridge | Input | Output |
@@ -135,7 +148,7 @@ setup
 open('scripts/Analysis/chemostat_batch_simulation.mlx')
 ```
 
-Live Scripts may contain project-specific model names, reaction identifiers, and file paths. Before execution, inspect the input cells for:
+The [yeast analysis tutorial](../../projects/ecYeast/tutorial/ecYeast_analysis_tutorial.mlx) is specific to its workspace. The Live Scripts here may contain project-specific model names, reaction identifiers, and file paths. Before execution, inspect the input cells for:
 
 - the project root and model artifacts;
 - biomass, carbon-source, and product reaction identifiers;

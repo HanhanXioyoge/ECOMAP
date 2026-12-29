@@ -17,14 +17,14 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
 # ==============================================================================
-# 1. 路径配置
+# 1. Input and output paths
 # ==============================================================================
 FILE_Q4 = "Q4_Order_Permutation_Results.xlsx"
 OUT_DIR = "."
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ==============================================================================
-# 2. 统一排版与柔和莫兰迪配色（严格对齐 Q1.py 与 Fig. 5 a–h）
+# 2. Match the typography and muted colors of Fig. 5a-h in Q1.py
 # ==============================================================================
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -44,21 +44,21 @@ plt.rcParams.update({
     "axes.spines.right": False,
     "figure.facecolor": "white",
     "axes.facecolor": "white",
-    "svg.fonttype": "none",      # 保留可编辑矢量字体，便于 AI/Inkscape 拼图
+    "svg.fonttype": "none",      # Keep SVG text editable in Illustrator and Inkscape
     "figure.dpi": 300,
     "savefig.dpi": 600,
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.08,
 })
 
-# 从新版 Fig. 5 (panels a–h) 提取的柔和低饱和莫兰迪配色
-COL_GROWTH   = "#667FA3"   # 雾霾灰蓝（对齐 After / Test(A)）
-COL_EXCHANGE = "#B3925E"   # 柔和暖赭（对齐 PRESTO 琥珀棕）
-COL_MAXMU    = "#BA846E"   # 莫兰迪陶土粉棕（对齐 Before）
-COL_C13      = "#6D948A"   # 鼠尾草灰青（对齐 Train(A)）
-COL_REF_BG   = "#EDF1F6"   # 极浅冷灰蓝（对齐 panels e/f/h 底纹）
-COL_INK      = "#2D3748"   # 炭灰描边（对齐 Q1.py）
-COL_MUTED    = "#94A3B8"   # 哑光灰
+# Colors from Fig. 5a-h
+COL_GROWTH   = "#667FA3"   # Blue-gray for After and Test (A)
+COL_EXCHANGE = "#B3925E"   # Warm ochre for PRESTO
+COL_MAXMU    = "#BA846E"   # Terracotta for Before
+COL_C13      = "#6D948A"   # Gray-green for Train (A)
+COL_REF_BG   = "#EDF1F6"   # Pale background used in panels e, f and h
+COL_INK      = "#2D3748"   # Charcoal outline used in Q1.py
+COL_MUTED    = "#94A3B8"   # Muted gray
 
 MOD_SPECS = [
     ("Rel_Growth",   "Constrained growth (Te)",   COL_GROWTH,   "o", 5.4),
@@ -68,7 +68,7 @@ MOD_SPECS = [
 ]
 
 # ==============================================================================
-# 3. 读取数据
+# 3. Load the data
 # ==============================================================================
 xls    = pd.ExcelFile(FILE_Q4)
 df_sum = pd.read_excel(xls, sheet_name="Summary_Metrics")
@@ -77,7 +77,7 @@ orders = ["A", "B", "C", "D", "E"]
 x_idx  = np.arange(len(orders))
 
 # ==============================================================================
-# 4. 绘图：匹配 Fig. 5 右下角空位比例（7.2 x 3.45 in，与 Q1.py 12.6 x 7.4 同字号比例）
+# 4. Fit the lower-right panel of Fig. 5 at 7.2 x 3.45 inches
 # ==============================================================================
 fig = plt.figure(figsize=(7.2, 3.45), facecolor="white")
 gs  = fig.add_gridspec(1, 2, wspace=0.28, top=0.79, bottom=0.21, left=0.095, right=0.985)
@@ -90,7 +90,7 @@ for ax in (ax1, ax2):
     ax.yaxis.grid(True, linestyle="--", alpha=0.32, color=COL_MUTED)
     ax.set_axisbelow(True)
 
-# --- 左子图：E. coli (eciML1515) ---
+# Left panel, E. coli (eciML1515)
 sub_ec = df_sum[df_sum["Species"] == "eciML1515"].set_index("OrderCode").loc[orders]
 offsets_ec = [-0.15, -0.05, 0.05, 0.15]
 
@@ -100,7 +100,7 @@ for (col, lbl, color, marker, ms), dx in zip(MOD_SPECS, offsets_ec):
     ax1.scatter(x_idx + dx, vals, color=color, marker=marker, s=ms**2,
                 edgecolors=COL_INK, linewidth=0.45, zorder=4, label=lbl)
 
-# 精简关键数值标注（色系与线条一一对应）
+# Match each value label to its line color
 ax1.text(0 + 0.05, sub_ec.loc["A", "Rel_MaxMu"] + 0.06, "1.30×",
          ha="center", va="bottom", fontsize=7.0, color="#935E49", fontweight="bold")
 ax1.annotate("+31% $^{13}$C",
@@ -123,7 +123,7 @@ ax1.set_ylim(0.30, 2.10)
 ax1.set_yticks([0.5, 1.0, 1.5, 2.0])
 ax1.set_yticklabels(["0.5×", "1.0×", "1.5×", "2.0×"])
 
-# --- 右子图：S. cerevisiae (ecYeast) ---
+# Right panel, S. cerevisiae (ecYeast)
 sub_sc = df_sum[df_sum["Species"] == "ecYeast"].set_index("OrderCode").loc[orders]
 offsets_sc = [-0.11, 0.0, 0.11]
 
@@ -154,17 +154,17 @@ ax2.set_xticks(x_idx)
 ax2.set_xticklabels(["A", "B*", "C", "D", "E"])
 ax2.set_xlim(-0.55, 4.55)
 
-# 顶部共享图例（与 Q1.py 无边框风格一致）
+# Shared frameless legend above both panels
 handles, labels = ax1.get_legend_handles_labels()
 fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.54, 1.00),
            ncol=4, frameon=False, fontsize=7.4, handletextpad=0.35, columnspacing=0.95)
 
-# 底部流程说明
+# Workflow key below the panels
 fig.text(0.54, 0.035,
          "A: mSA→ABC   |   B* (Ref.): mSA→ABC→GAUKS   |   C: mSA→GAUKS→ABC   |   D: mSA→GAUKS→ABC→GAUKS   |   E: mSA→GAUKS",
          ha="center", va="bottom", fontsize=7.0, color=COL_INK)
 
-# 左上角面板字母 'i'（与 Q1.py 12.5pt bold 保持一致）
+# Use the same bold 12.5 pt panel label as Q1.py
 fig.text(0.01, 0.99, "i", fontsize=12.5, fontweight="bold", color="#111827", va="top", ha="left")
 
 png_out = os.path.join(OUT_DIR, "Fig5i_Order_Permutation_v2.png")

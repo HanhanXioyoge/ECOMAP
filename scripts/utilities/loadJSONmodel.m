@@ -117,7 +117,7 @@ function model = loadJSONmodel(model, filename)
         end
     end
     
-    % 注释信息
+    % Annotations
     % fieldNames = fieldnames(data.enzyme_constraint.kcat_MW);
     % fieldValues = cell(size(fieldNames));
     %{

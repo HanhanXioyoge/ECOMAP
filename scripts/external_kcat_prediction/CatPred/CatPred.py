@@ -156,7 +156,7 @@ def main(args):
         os.system("export PROTEIN_EMBED_USE_CPU=1;./predict.sh")
 
     output_final = get_predictions(args.parameter, outfile)
-    output_final.to_csv(outfile, index=False)  # 直接写回原路径
+    output_final.to_csv(outfile, index=False)  # Write the results back to the original path
     print('Output saved to', outfile)
 
 if __name__ == "__main__":
